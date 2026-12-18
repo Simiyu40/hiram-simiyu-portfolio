@@ -46,13 +46,26 @@ function detectConnection(): SpatialEligibilityInput["connection"] {
 }
 
 function detectWebgpuAvailable(): boolean {
-  return typeof navigator !== "undefined" && "gpu" in navigator;
+  if (typeof navigator === "undefined") return false;
+  const gpu = (navigator as Navigator & { gpu?: { requestAdapter?: unknown } })
+    .gpu;
+  return Boolean(gpu && typeof gpu.requestAdapter === "function");
 }
 
+/**
+ * WebGL 2 support is probed once per page and the probe context is released
+ * immediately so the spatial renderer can claim a graphics context slot.
+ */
+let webgl2Available: boolean | null = null;
+
 function detectWebgl2Available(): boolean {
+  if (webgl2Available !== null) return webgl2Available;
   if (typeof document === "undefined") return false;
   const canvas = document.createElement("canvas");
-  return Boolean(canvas.getContext("webgl2"));
+  const context = canvas.getContext("webgl2");
+  webgl2Available = Boolean(context);
+  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  return webgl2Available;
 }
 
 export function getSpatialTierFromEnvironment(): SpatialTier {
@@ -66,4 +79,20 @@ export function getSpatialTierFromEnvironment(): SpatialTier {
 
 export function isSpatialFallbackRequired(): boolean {
   return getSpatialTierFromEnvironment() === "zero-gpu";
+}
+
+export type GpuSpatialTier = Extract<SpatialTier, "webgpu" | "webgl2">;
+
+/**
+ * Ordered fall-through chain per starting tier. A WebGPU start that fails to
+ * initialize continues on the forced WebGL 2 path; both GPU paths end in the
+ * zero-GPU composition when every GPU tier fails.
+ */
+const GPU_TIER_CHAIN: Record<GpuSpatialTier, readonly GpuSpatialTier[]> = {
+  webgpu: ["webgpu", "webgl2"],
+  webgl2: ["webgl2"],
+};
+
+export function getGpuTierChain(tier: SpatialTier): readonly GpuSpatialTier[] {
+  return tier === "zero-gpu" ? [] : GPU_TIER_CHAIN[tier];
 }
