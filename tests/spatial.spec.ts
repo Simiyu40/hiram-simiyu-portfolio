@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 
-import { BASE_URL, isThreeAssetRequest } from "./helpers";
 
 import { getSpatialTier } from "../src/components/spatial/spatial-eligibility";
 
@@ -74,4 +73,14 @@ test("home dynamically imports the spatial hero island after shell hydration", (
   );
   expect(mountText).toContain("ssr: false");
   expect(mountText).not.toContain("three");
+});
+
+test("WebGPU scene source uses only three/webgpu imports", () => {
+  const text = fs.readFileSync(
+    "src/components/spatial/WebGPUScene.tsx",
+    "utf8",
+  );
+  expect(text).toContain('from "three/webgpu"');
+  expect(text).not.toMatch(/from\s+["']three["']/);
+  expect(text).not.toMatch(/\bEffectComposer\b|\bClock\b|\brenderAsync\b/);
 });

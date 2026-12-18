@@ -1021,6 +1021,11 @@ h5.card-title {
   height: 100%;
 }
 
+.webgpu-scene {
+  width: min(100%, 24rem);
+  height: 12rem;
+}
+
 /* Work index */
 
 .jump-nav {
