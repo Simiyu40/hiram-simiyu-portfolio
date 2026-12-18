@@ -1,0 +1,36 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "AGENTS.md",
+    "docs/architecture.md",
+    "docs/design-tokens.md",
+    "docs/perf-budgets.md",
+    "docs/features.md"
+  ],
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "npx",
+          "--no-install",
+          "@playwright/mcp@0.0.88",
+          "--headless",
+          "--browser",
+          "chromium"
+        ],
+        "enabled": true
+      }
+    }
+  },
+  "references": {
+    "three-r187-examples": {
+      "path": "./node_modules/three/examples",
+      "description": "Pinned Three.js 0.187.0 source and addon examples for API verification."
+    },
+    "three-r187-types": {
+      "path": "./node_modules/@types/three",
+      "description": "Pinned TypeScript declarations matching Three.js 0.187.0."
+    }
+  }
+}

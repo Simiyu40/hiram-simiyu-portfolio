@@ -1,0 +1,147 @@
+# Features and Delivery Checklist
+
+Check a box only when its acceptance evidence exists. Phase 1 is complete.
+The approved Phase 2 project-pages and design-system increment is implemented;
+remaining Phase 2+ items stay unchecked until their evidence exists.
+
+## Phase 1 — Governance, pinned stack, and verified data
+
+- [x] **Canonical identity and contact module** — `src/data/contact.ts` holds
+  Hiram Simiyu's roles, BSc Computer Science (University of Eldoret) graduate
+  status, Eldoret City, Kenya location, email `hiramsimm40@gmail.com`,
+  phone/WhatsApp `+254 728 323 196`, GitHub `@Simiyu40`, and X `@Hiramsimm`.
+  Primary CTA decision recorded: **"View selected work" → `/work`** with
+  evidence-first rationale.
+- [x] **Exact pinned foundation** — `package.json`, `package-lock.json`,
+  `.npmrc`, `.nvmrc`, and `engines` pin Next.js `16.5.3`, React/React DOM
+  `19.3.1`, TypeScript `6.0.3`, Tailwind CSS `4.3.5`, Three.js `0.187.0`,
+  `@types/three@0.187.0`, GSAP `3.15.1`, Lenis `1.3.31`, Playwright
+  `1.66.1`, and supporting packages without ranges. Evidence: `npm ls
+  --depth=0` clean; `package-lock.json` present.
+- [x] **Strict project configuration** — `tsconfig.json` strict with
+  `noUncheckedIndexedAccess`, `@/*` alias, Next plugin; Next config,
+  Tailwind 4 PostCSS config, and flat ESLint config present. ESLint pinned to
+  compatible 9.39.5 line for `eslint-config-next@16.5.3` plugins. A truncated
+  `@next/swc-linux-x64-gnu` binary from the earlier interrupted install was
+  reinstalled cleanly (`99 MB` valid ELF) so the production build could pass.
+- [x] **Agent governance and subagents** — `AGENTS.md` documents canonical
+  sources, scope discipline, pinned stack, rendering boundaries, zero
+  fabrication, accessibility, performance budgets, and data workflows.
+  `opencode.jsonc` references governance docs and pinned local Playwright MCP.
+  `.opencode/agents/perf-auditor.md` and `.opencode/agents/a11y-reviewer.md`
+  are read-only review agents with explicit safety limits.
+- [x] **Architecture documentation with verified Three.js r187 API** —
+  `docs/architecture.md` records package export map, verified installed
+  symbols `WebGPURenderer`, `RenderPipeline`, node materials, TSL imports,
+  `WebGPURendererParameters.forceWebGL`, lifecycle methods, deprecated aliases,
+  banned APIs (`EffectComposer`, `Clock`, `renderAsync`, legacy `three` entry,
+  deprecated post-processing), rendering boundaries, and module structure.
+- [x] **Design tokens** — `docs/design-tokens.md` defines obsidian/off-white
+  dark theme and warm-paper light theme with contrast-checked token pairs,
+  typography stacks/roles, `44rem` reading measure, spacing, `44px` touch
+  targets, focus rings, motion/reduced-motion rules, and translucent overlay
+  constraints.
+- [x] **Performance budgets** — `docs/perf-budgets.md` records critical shell
+  ≤250 KB compressed, mobile lazy-3D ≤800 KB, desktop lazy-3D ≤2.5 MB,
+  Zero-GPU fallback with zero Three.js download, 4× CPU targets (LCP ≤2.0s,
+  INP ≤150ms, CLS ≤0.05), DPR caps, pause/disposal rules, fallback decision
+  tree, and measurement protocol.
+- [x] **GitHub evidence ingestion** — `scripts/sync-portfolio-data.mjs` with
+  `npm run audit:github` writes `src/data/github-snapshot.json` (generated
+  `2026-12-18T11:08:11.467Z` after authenticated refresh): 26 public
+  repositories, language breakdowns 26/26 verified, all 26 public repository
+  READMEs verified (the earlier top-12 cap was removed), and an explicit
+  category map. Categories: Blockchain & Smart Contracts 12, Systems &
+  Infrastructure 6, Web Design & Full-Stack 8. Provenance, completeness,
+  per-item error states, and rate limit captured (`source.authenticated: true`;
+  5,000 limit, 4,962 remaining, reset `2026-12-18T12:03:58.000Z`). Optional
+  token is loaded from the environment or local gitignored `.env` via
+  `GITHUB_TOKEN` or alias `GITHUB_ACCESS_TOKEN`; verified absent from the
+  snapshot. README student registration IDs redacted
+  (`[student registration ID redacted]`) before publishing.
+- [x] **Typed portfolio data layer** — `src/data/portfolio.ts` validates and
+  normalizes the snapshot at runtime, exposes repositories by category and
+  explicit `original` vs `fork-reference` ownership, curates conservative
+  flagship/review candidates (including excluded forks), models private
+  MEV/Quantbot engagements with disclosure boundaries, and records flagship
+  case studies: AfriTrade OS (`Live Prototype`, simulated external rails),
+  Kipriria Mountain Breeze Hotel (`Production Client`), and D2i School
+  Management System (`In Discovery`, unreachable). All outcomes are
+  `Not Yet Measured`; measured outcome is `null`.
+- [x] **Live-site evidence audit** — `scripts/audit-live-sites.mjs` with
+  `npm run audit:sites` captures raw HTTP and rendered Chromium DOM/artifacts
+  under gitignored `.artifacts/live-audit/`; `docs/site-audit.md` records
+  reviewed findings. Verified on 2026-12-18: AfriTrade raw SSR 2,909 bytes
+  title shell vs 10,275-char hydrated prototype with explicit simulated-rail
+  disclosures; Kipriria raw 349,211 bytes and rendered persistent `0+`, `0★`,
+  `0m` placeholders, conflicting phone vs WhatsApp numbers, mixed `KES`/`Ksh`
+  labels, and pending TikTok link; D2i unreachable (fetch failure and 30s
+  navigation timeout) with no feature claims.
+- [x] **Zero-fabrication source review** — public artifacts contain no
+  placeholder statistics, invented metrics/features, testimonial outcomes, or
+  student registration IDs; private work discloses only approved existence and
+  withholding. Canonical identity/contact values live only in
+  `src/data/contact.ts`.
+- [x] **Phase 1 semantic SSR baseline (extended by Phase 2)** — the Phase 1
+  shell was limited to `src/app/layout.tsx`, `src/app/page.tsx`, and
+  `src/app/globals.css`, with no page layout, component system, Three.js, TSL,
+  GSAP, Lenis, client-only component, or 3D asset. Production prerender then
+  contained semantic `<main>` with `<h1>Hiram Simiyu</h1>` and identity roles.
+  The approved Phase 2 increment subsequently added the project pages and
+  component system documented below.
+- [x] **Required checks pass** — on 2026-12-18:
+  - `npx tsc --noEmit` exit 0
+  - `npm run lint` exit 0
+  - `npm run build` exit 0 (Next.js `16.5.3` Turbopack; `/` and `/_not-found`
+    static prerendered)
+  - `npm run audit:sites` exit 0, raw captures for 3 targets and rendered
+    captures for 2 live targets, D2i recorded unreachable
+  - Three r187 runtime export verification via Node ESM against installed
+    `three@0.187.0` (`three/webgpu` 637 exports, `three/tsl` 819 exports)
+
+## Phase 2+ — Approved project pages and remaining items
+
+- [x] **Project pages from verified data** — `/`, `/work`, and 29 statically
+  generated `/work/[slug]` routes (3 case-study records + 26 public
+  repositories) render semantic SSR HTML from `src/data/`. Repository pages
+  label original vs fork-reference ownership, curation notes, summary source,
+  GitHub description/timestamps, verified language byte shares, and recorded
+  README content. README rendering strips raw HTML, badges, and images,
+  permits only http(s)/mailto links, and never injects README HTML. Production
+  build on 2026-12-18 prerendered `/`, `/_not-found`, `/icon.svg`, `/work`,
+  and 29 `/work/[slug]` routes; `npx tsc --noEmit`, `npm run lint`, and
+  `npm run build` exit 0.
+- [x] **Design-token component system and accessible theme** —
+  `src/app/globals.css` implements the documented obsidian/warm-paper tokens;
+  system preference is the default, and `ThemeToggle` persists
+  `data-theme`/localStorage with an accessible current-state label. Pages have
+  one `h1`, semantic landmarks, skip link, visible focus, logical heading
+  order, 44px controls (including category badge links and inline README
+  links), `44rem` measure, tabular numerals, and reduced-motion CSS.
+- [x] **Committed Playwright + axe suites and manual accessibility review** —
+  `playwright.config.ts`, `tests/` (5 spec files, 46 tests), and
+  `docs/verification.md` are tracked. `npm run test:site` passed on 2026-12-18
+  with all 31 routes covered: semantic SSR/content checks, link/anchor and 404
+  checks, 44px interactive controls, dark/light theme persistence and keyboard
+  operation, reduced-motion behavior, WCAG AA axe scans in dark and light
+  themes, token contrast checks, critical-shell gzip budget (152.6–169.5 KB),
+  and source/content integrity. Manual keyboard, Orca 50.2 screen-reader
+  (representative templates), contrast, and reduced-motion checks were
+  recorded in `docs/verification.md`. Raw captures remain gitignored.
+- [ ] Accessible command palette and any modal/dialog surfaces with focus trap,
+  Escape close, and focus return.
+- [ ] Isolated lazy spatial hero using `three/webgpu` + `three/tsl` and
+  `RenderPipeline`, with WebGPU → WebGL 2 (`forceWebGL: true`) → Zero-GPU
+  fallback and full resource disposal.
+- [ ] Progressive GSAP/Lenis enhancements strictly non-essential and disabled
+  under `prefers-reduced-motion: reduce`.
+- [ ] Compressed critical-shell and lazy-tier budget measurements with 4× CPU
+  mobile LCP/INP/CLS evidence. (The committed suite measures the critical
+  shell on all 31 routes at 152.6–169.5 KB gzipped; 4× CPU Web Vitals and
+  lazy-tier measurement remain pending because no spatial island exists.)
+- [ ] D2i proof assets, permission details, and deployment evidence; only then
+  promote from `In Discovery` and publish a case study.
+- [ ] Owner confirmation of any Kipriria contact/currency corrections or
+  testimonial permissions before quoting or linking third-party content.
+- [ ] Optional contact workflow (if approved) with privacy review; no secrets
+  or private records in client code.

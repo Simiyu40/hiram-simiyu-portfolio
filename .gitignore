@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# production
+build/
+dist/
+
+# local environment and secrets
+.env
+.env.*
+!.env.example
+
+# audit raw captures and browser artifacts
+.artifacts/
+test-results/
+playwright-report/
+blob-report/
+
+# tooling caches
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,93 @@
+# Verification
+
+Committed browser verification for the Hiram Simiyu portfolio. Raw captures
+and reports stay gitignored under `.artifacts/`; reviewed results are recorded
+here and in `docs/features.md`.
+
+## Committed suite
+
+`tests/` uses pinned `@playwright/test@1.66.1` and
+`@axe-core/playwright@4.14.1`. `playwright.config.ts` starts
+`npm run start -- -p 4173`; `npm run test:site` runs the production build first.
+
+```bash
+npm run test:site
+```
+
+If the pinned Chromium revision is unavailable locally, point the suite at an
+installed Chromium binary:
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chrome npm run test:site
+```
+
+The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
+`/work`, so newly verified repositories automatically enter route checks.
+
+### Coverage
+
+- `tests/routes.spec.ts` — status `200`, one `h1`, page title, semantic
+  landmarks, skip link, heading order, forbidden placeholder/student-ID/secret
+  strings, safe anchors, verified detail facts, no horizontal overflow at
+  320/390/768/1440, no console/network failures, no Three.js/TSL/3D or remote
+  requests; internal link and hash-anchor resolution; semantic `404`.
+- `tests/accessibility.spec.ts` — axe WCAG 2.0/2.1/2.2 AA scans across all 31
+  routes in dark and light system themes; 44px × 44px minimum for every
+  rendered interactive control at 390px across all routes; WCAG contrast
+  ratios for documented color-token pairs in both themes.
+- `tests/interaction.spec.ts` — system-theme defaults dark/light, explicit
+  toggle persistence and accessible labels, skip-link visibility/focus/main
+  transfer, keyboard tab order with visible 2px focus outlines, Enter
+  activation on the theme toggle, reduced-motion computed transitions and
+  native scroll, immediate theme state changes.
+- `tests/performance.spec.ts` — cold-context critical-shell transfer size
+  (document + CSS + JS ≤ 250 KB gzipped) across all 31 routes, gzip encoding
+  assertion, and no Three.js/TSL/3D or remote requests; writes
+  `.artifacts/verification/critical-shell.json`.
+- `tests/content-integrity.spec.ts` — snapshot completeness and authenticated
+  provenance, modeled counts, ownership, outcome/discovery/private boundaries,
+  banned GPU/animation imports and APIs, `use client` isolation, single
+  sanctioned theme-init inline script, and no student IDs or secrets in source
+  or snapshot.
+
+## Latest reviewed run
+
+2026-12-18 — `npm run test:site` with local Chromium: **46 passed (5.3m), 0
+failed**. Critical-shell transfer across all 31 routes was **152.6–169.5 KB
+gzipped** (`/` 155.5 KB, `/work` 161.0 KB; detail routes up to 169.5 KB), all
+served with gzip, with no Three.js/TSL/3D or remote runtime request.
+
+## Manual and assistive checks
+
+- **Keyboard** — skip link is the first tab stop with a visible 2px focus
+  outline; Enter moves focus to `main#main-content`; header, navigation,
+  content, and theme toggle follow a logical tab order; Enter toggles the
+  theme and updates the accessible name.
+- **Screen reader** — Orca 50.2 with `speech-dispatcher` under isolated
+  Xvfb/D-Bus audited representative templates on 2026-12-18:
+  - `/` announces the page title, 12 landmarks, 16 headings, and 43 unvisited
+    links; skip link moves to main content; banner and navigation (`Primary`
+    list with Work, Contact, GitHub) are named; theme toggle announces
+    "Current theme: dark. Switch to light theme." and after Enter "Current
+    theme: light. Switch to dark theme."
+  - `/work` announces 12 landmarks, 38 headings, 105 unvisited links, and
+    heading 1 "Work".
+  - `/work/afritrade-os` announces 10 landmarks, 4 headings, and 19 unvisited
+    links.
+  - `/work/blockchain-development-resources` announces 15 landmarks, 14
+    headings, 5 tables, and 85 unvisited links.
+  - Raw speech output stays in ignored
+    `.artifacts/verification/orca-speech.txt`.
+- **Contrast** — computed CSS token pairs pass WCAG AA in both themes; axe
+  color-contrast scans pass all 31 routes in both themes; rendered dark and
+  light surfaces were visually reviewed.
+- **Reduced motion** — `prefers-reduced-motion: reduce` yields near-zero
+  transition durations and `scroll-behavior: auto`; theme changes complete
+  immediately and native scrolling remains usable.
+
+## Deferred verification
+
+- 4× CPU mobile LCP/INP/CLS measurement and lazy-tier payload checks remain
+  pending until the isolated spatial hero exists.
+- Command palette/modal focus trap, Escape close, and focus return remain to
+  be verified when that surface is implemented.
