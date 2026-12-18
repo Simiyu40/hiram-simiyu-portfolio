@@ -18,6 +18,13 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : {},
     trace: "retain-on-failure",
   },
+  projects: [
+    // GPU-path tests run first in their own browser instance: the headless
+    // graphics process degrades after hundreds of page loads, and graphics
+    // availability must not depend on suite history.
+    { name: "spatial-gpu", testMatch: /spatial-gpu\.spec\.ts/ },
+    { name: "site", testIgnore: /spatial-gpu\.spec\.ts/ },
+  ],
   webServer: {
     command: "npm run start -- -p 4173",
     url: "http://127.0.0.1:4173",

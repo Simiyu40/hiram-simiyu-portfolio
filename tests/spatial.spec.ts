@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 
-import { getGpuTierChain, getSpatialTier } from "../src/components/spatial/spatial-eligibility";
+import {
+  getGpuTierChain,
+  getSpatialTier,
+  isForcedZeroGpu,
+} from "../src/components/spatial/spatial-eligibility";
 
 /**
  * Turbopack chunk names are hashed, so Three.js chunks are identified by
- * content instead of by path. Each unique script URL is downloaded once.
+ * content instead of by path. Each unique script URL is downloaded once, and
+ * a failed download fails the test rather than silently matching nothing.
  */
 const scriptContentCache = new Map<string, string>();
 
@@ -14,13 +19,13 @@ async function scriptRequests(
   urls: readonly string[],
 ): Promise<Array<{ url: string; text: string }>> {
   const scripts = urls.filter((url) => new URL(url).pathname.endsWith(".js"));
-  const unique = Array.from(new Set(scripts));
   const result: Array<{ url: string; text: string }> = [];
-  for (const url of unique) {
+  for (const url of new Set(scripts)) {
     let text = scriptContentCache.get(url);
     if (text === undefined) {
       const response = await request.get(url);
-      text = response.ok() ? await response.text() : "";
+      expect(response.ok(), `script ${url} is fetchable`).toBe(true);
+      text = await response.text();
       scriptContentCache.set(url, text);
     }
     result.push({ url, text });
@@ -31,6 +36,8 @@ async function scriptRequests(
 function isSpatialScript(text: string): boolean {
   return text.includes("WebGPURenderer") || text.includes("TorusKnotGeometry");
 }
+
+const BASE_URL = "http://127.0.0.1:4173";
 
 test("spatial tier selection applies the documented decision rule", () => {
   expect(
@@ -83,6 +90,14 @@ test("spatial tier selection applies the documented decision rule", () => {
   ).toBe("zero-gpu");
 });
 
+test("forced zero-GPU conditions take precedence over GPU availability", () => {
+  expect(isForcedZeroGpu(true, { saveData: false })).toBe(true);
+  expect(isForcedZeroGpu(false, { saveData: true })).toBe(true);
+  expect(isForcedZeroGpu(false, { effectiveType: "3g" })).toBe(true);
+  expect(isForcedZeroGpu(false, { effectiveType: "4g" })).toBe(false);
+  expect(isForcedZeroGpu(false, undefined)).toBe(false);
+});
+
 test("GPU tier fall-through chain ends in the zero-GPU experience", () => {
   expect(getGpuTierChain("webgpu")).toEqual(["webgpu", "webgl2"]);
   expect(getGpuTierChain("webgl2")).toEqual(["webgl2"]);
@@ -91,7 +106,7 @@ test("GPU tier fall-through chain ends in the zero-GPU experience", () => {
 
 test("zero-gpu fallback source contains no Three.js imports", () => {
   const text = fs.readFileSync(
-    "src/components/spatial/spatial-fallback.tsx",
+    "src/components/spatial/SpatialFallback.tsx",
     "utf8",
   );
   expect(text).not.toMatch(/from\s+["']three/);
@@ -130,8 +145,8 @@ test("WebGL scene forces the WebGL 2 backend while WebGPU does not", () => {
     "src/components/spatial/WebGPUScene.tsx",
     "utf8",
   );
-  expect(webglText).toContain("forceWebGL: true");
-  expect(webgpuText).not.toContain("forceWebGL: true");
+  expect(webglText).toContain("forceWebGL={true}");
+  expect(webgpuText).not.toContain("forceWebGL={true}");
   for (const text of [webglText, webgpuText]) {
     expect(text).not.toMatch(/from\s+["']three["']/);
     expect(text).not.toMatch(/\bEffectComposer\b|\bClock\b|\brenderAsync\b/);
@@ -147,37 +162,6 @@ test("spatial hero dynamically imports the selected GPU scene", () => {
   expect(text).toContain('import("./WebGLScene")');
 });
 
-test("home mounts a spatial tier without page errors", async ({ page }) => {
-  const pageErrors: string[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
-
-  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
-
-  // Either the GPU stage mounts, or the zero-GPU composition renders alone.
-  await expect
-    .poll(
-      async () => {
-        const stage = await page.locator(".spatial-stage").count();
-        const fallback = await page.locator(".spatial-fallback").count();
-        return { stage, fallback };
-      },
-      {
-        message: `spatial hero never mounted. pageErrors=${JSON.stringify(pageErrors)}`,
-        timeout: 20_000,
-      },
-    )
-    .not.toEqual({ stage: 0, fallback: 0 });
-
-  const stageCount = await page.locator(".spatial-stage").count();
-  if (stageCount > 0) {
-    const tier = await page
-      .locator(".spatial-stage")
-      .getAttribute("data-spatial-tier");
-    expect(["webgpu", "webgl2"]).toContain(tier);
-  }
-  expect(pageErrors).toEqual([]);
-});
-
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
@@ -188,7 +172,7 @@ test.describe("reduced motion", () => {
     const requestUrls: string[] = [];
     page.on("request", (req) => requestUrls.push(req.url()));
 
-    await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     await expect(page.locator(".spatial-fallback")).toBeVisible();
     await expect(page.locator(".spatial-stage")).toHaveCount(0);
     await expect(page.locator("canvas")).toHaveCount(0);
@@ -199,22 +183,4 @@ test.describe("reduced motion", () => {
     );
     expect(spatialScripts.map((script) => script.url)).toEqual([]);
   });
-});
-
-test("leaving the home route disposes the spatial canvas", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
-
-  const canvas = page.locator(".spatial-scene canvas");
-  await canvas
-    .waitFor({ state: "visible", timeout: 20_000 })
-    .catch(() => undefined);
-  if ((await canvas.count()) === 0) {
-    // The runtime fell back to the zero-GPU experience; there is no GPU
-    // resource to dispose on this browser.
-    return;
-  }
-
-  await page.locator('header a[href="/work"]').first().click();
-  await page.waitForURL("**/work");
-  await expect(page.locator(".spatial-scene canvas")).toHaveCount(0);
 });

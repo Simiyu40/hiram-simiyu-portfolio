@@ -1,0 +1,284 @@
+import { expect, test } from "@playwright/test";
+
+import { readResourceSizes, spatialTransferBytes } from "./helpers";
+
+/**
+ * Real GPU-path behaviour. These tests run in a dedicated Playwright project
+ * (see playwright.config.ts) so their browser instance is fresh: the
+ * headless SwiftShader graphics process degrades after hundreds of page
+ * loads in a single browser, which would make context creation depend on
+ * suite history instead of on the code under test.
+ */
+
+const BASE_URL = "http://127.0.0.1:4173";
+
+
+/**
+ * Removes the WebGPU API (so the tier chain starts at WebGL 2) and counts
+ * WebGL draw calls, which proves frames actually render, pause, and stop.
+ */
+async function instrumentGraphics(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "gpu", {
+      configurable: true,
+      get: () => undefined,
+    });
+    const counters = { draws: 0 };
+    (window as unknown as { __spatialCounters: typeof counters }).__spatialCounters =
+      counters;
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      const context = originalGetContext.call(
+        this,
+        type,
+        ...(args as []),
+      ) as (Record<string, unknown> & { __spatialPatched?: boolean }) | null;
+      if (
+        (type === "webgl2" || type === "webgl") &&
+        context &&
+        !context.__spatialPatched
+      ) {
+        context.__spatialPatched = true;
+        for (const method of [
+          "drawElements",
+          "drawArrays",
+          "drawElementsInstanced",
+          "drawArraysInstanced",
+        ]) {
+          const original = context[method];
+          if (typeof original !== "function") continue;
+          const draw = original as (...drawArgs: unknown[]) => unknown;
+          context[method] = (...drawArgs: unknown[]) => {
+            counters.draws += 1;
+            return draw.apply(context, drawArgs);
+          };
+        }
+      }
+      return context;
+    } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
+
+async function drawCount(page: import("@playwright/test").Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      (window as unknown as { __spatialCounters: { draws: number } })
+        .__spatialCounters.draws,
+  );
+}
+
+async function waitForSpatialStage(
+  page: import("@playwright/test").Page,
+  consoleMessages: readonly string[] = [],
+): Promise<void> {
+  const stage = page.locator(".spatial-stage");
+  const outcome = await stage
+    .waitFor({ state: "visible", timeout: 20_000 })
+    .then(() => "stage" as const)
+    .catch(async () => {
+      const fallbackVisible = await page
+        .locator(".spatial-fallback")
+        .isVisible()
+        .catch(() => false);
+      return fallbackVisible ? ("fallback" as const) : ("none" as const);
+    });
+  if (outcome !== "stage") {
+    const environment = await page.evaluate(() => {
+      const probe = document.createElement("canvas");
+      const context = probe.getContext("webgl2");
+      const webgl2 = Boolean(context);
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+      return {
+        gpuType: typeof (navigator as unknown as { gpu?: unknown }).gpu,
+        webgl2,
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)")
+          .matches,
+        dpr: window.devicePixelRatio,
+      };
+    });
+    throw new Error(
+      `the WebGL 2 tier should mount its stage; outcome=${outcome} environment=${JSON.stringify(environment)} console=${JSON.stringify(consoleMessages)}`,
+    );
+  }
+  await stage.scrollIntoViewIfNeeded();
+}
+
+test.use({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+});
+
+test("renders with a capped DPR, pauses when hidden, and disposes on navigation", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  const requestFailures: string[] = [];
+  const consoleMessages: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message.slice(0, 300)));
+  page.on("console", (message) =>
+    consoleMessages.push(`${message.type()}: ${message.text().slice(0, 200)}`),
+  );
+  page.on("requestfailed", (request) =>
+    requestFailures.push(`${request.url()} ${request.failure()?.errorText ?? ""}`),
+  );
+
+  await instrumentGraphics(page);
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+
+  await waitForSpatialStage(page, consoleMessages);
+  expect(
+    { pageErrors, requestFailures },
+    "no runtime errors before the scene mounts",
+  ).toEqual({ pageErrors: [], requestFailures: [] });
+
+  const stage = page.locator(".spatial-stage");
+  const canvas = page.locator(".spatial-scene canvas");
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await expect(stage).toHaveAttribute("data-spatial-tier", "webgl2");
+  await expect(canvas).toHaveAttribute("data-spatial-state", "ready");
+  expect(
+    await page.locator(".spatial-scene").getAttribute("data-spatial-backend"),
+  ).toBe("webgl2");
+
+  // deviceScaleFactor is 2 and the viewport is mobile: cap must be 1.5.
+  const ratio = await page.evaluate(() => {
+    const element = document.querySelector<HTMLCanvasElement>(
+      ".spatial-scene canvas",
+    );
+    return element ? element.width / element.clientWidth : null;
+  });
+  expect(ratio).not.toBeNull();
+  expect(ratio ?? 0).toBeGreaterThan(1);
+  expect(ratio ?? 0).toBeLessThanOrEqual(1.5);
+
+  const drawsBefore = await drawCount(page);
+  await page.waitForTimeout(500);
+  const drawsVisible = await drawCount(page);
+  expect(drawsVisible).toBeGreaterThan(drawsBefore);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(120);
+  const drawsHiddenStart = await drawCount(page);
+  await page.waitForTimeout(500);
+  expect(await drawCount(page)).toBe(drawsHiddenStart);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(300);
+  expect(await drawCount(page)).toBeGreaterThan(drawsHiddenStart);
+
+  await page.evaluate(() => {
+    (window as unknown as { __spatialCanvas: Element | null }).__spatialCanvas =
+      document.querySelector(".spatial-scene canvas");
+  });
+  await page.locator('header a[href="/work"]').first().click();
+  await page.waitForURL("**/work");
+
+  const disposal = await page.evaluate(() => {
+    const element = (
+      window as unknown as { __spatialCanvas: HTMLCanvasElement | null }
+    ).__spatialCanvas;
+    return {
+      state: element?.dataset.spatialState ?? null,
+      connected: element?.isConnected ?? null,
+    };
+  });
+  expect(disposal.state).toBe("disposed");
+  expect(disposal.connected).toBe(false);
+
+  const drawsAfterNavigation = await drawCount(page);
+  await page.waitForTimeout(400);
+  expect(await drawCount(page)).toBe(drawsAfterNavigation);
+});
+
+test("a reduced-motion change disposes the running scene", async ({ page }) => {
+  await instrumentGraphics(page);
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  await waitForSpatialStage(page);
+  await expect(page.locator(".spatial-scene canvas")).toBeVisible({
+    timeout: 20_000,
+  });
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".spatial-scene canvas")).toHaveCount(0);
+  await expect(page.locator(".spatial-fallback")).toBeVisible();
+
+  const draws = await drawCount(page);
+  await page.waitForTimeout(400);
+  expect(await drawCount(page)).toBe(draws);
+});
+
+const MOBILE_LAZY_3D_BUDGET_BYTES = 800 * 1024;
+const DESKTOP_LAZY_3D_BUDGET_BYTES = 2.5 * 1024 * 1024;
+
+async function measureLazyTier(
+  page: import("@playwright/test").Page,
+  request: import("@playwright/test").APIRequestContext,
+): Promise<number> {
+  const requestUrls: string[] = [];
+  page.on("request", (req) => requestUrls.push(req.url()));
+
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  await page.locator(".spatial-stage").scrollIntoViewIfNeeded();
+  await expect(page.locator(".spatial-scene canvas")).toBeVisible({
+    timeout: 20_000,
+  });
+
+  const resources = await readResourceSizes(page);
+  return spatialTransferBytes(request, requestUrls, resources.resources);
+}
+
+test("mobile lazy 3D tier stays within 800 KB gzipped", async ({
+  page,
+  request,
+}) => {
+  const spatialBytes = await measureLazyTier(page, request);
+  expect(
+    spatialBytes,
+    "a rendered canvas must account for Three.js transfer",
+  ).toBeGreaterThan(0);
+  expect(
+    spatialBytes,
+    `mobile lazy 3D tier is ${spatialBytes} bytes`,
+  ).toBeLessThanOrEqual(MOBILE_LAZY_3D_BUDGET_BYTES);
+});
+
+test("desktop lazy 3D tier stays within 2.5 MB gzipped", async ({
+  browser,
+  request,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  try {
+    const spatialBytes = await measureLazyTier(page, request);
+    expect(
+      spatialBytes,
+      "a rendered canvas must account for Three.js transfer",
+    ).toBeGreaterThan(0);
+    expect(
+      spatialBytes,
+      `desktop lazy 3D tier is ${spatialBytes} bytes`,
+    ).toBeLessThanOrEqual(DESKTOP_LAZY_3D_BUDGET_BYTES);
+  } finally {
+    await context.close();
+  }
+});

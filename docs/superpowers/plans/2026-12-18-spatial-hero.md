@@ -1,5 +1,7 @@
 # Isolated lazy spatial hero Implementation Plan
 
+**Status:** Implemented on `add-spatial-hero` (commits `e929c8f..HEAD`), verified by `npm run test:site`; see `docs/features.md`, `docs/verification.md`, and `docs/perf-budgets.md` for evidence.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add one isolated lazy spatial hero island with WebGPU → WebGL 2 → zero-GPU fallback.

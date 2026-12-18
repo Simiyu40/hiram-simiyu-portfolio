@@ -114,17 +114,28 @@ test("application source respects banned API, rendering, and privacy boundaries"
   const bannedImports: string[] = [];
   const bannedApis: string[] = [];
   const privacyMatches: string[] = [];
+  const spatialImporters: string[] = [];
   const spatialPathPrefix = "src/components/spatial/";
   for (const { file, text } of files) {
     const importSpecifiers = Array.from(
-      text.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g),
+      text.matchAll(/\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g),
       (match) => match[1] ?? "",
     );
     for (const specifier of importSpecifiers) {
-      const bannedEverywhere = ["three", "gsap", "lenis"].includes(specifier);
-      const spatialOnly = ["three/webgpu", "three/tsl"].includes(specifier);
-      if ((bannedEverywhere || spatialOnly) && !file.startsWith(spatialPathPrefix)) {
+      const isThreeSpecifier =
+        specifier === "three" || specifier.startsWith("three/");
+      const bannedEverywhere = isThreeSpecifier ||
+        specifier === "gsap" ||
+        specifier === "lenis";
+      if (bannedEverywhere && !file.startsWith(spatialPathPrefix)) {
         bannedImports.push(`${file}: ${specifier}`);
+      }
+      if (
+        !file.startsWith(spatialPathPrefix) &&
+        specifier.includes("spatial") &&
+        !specifier.endsWith("SpatialHeroMount")
+      ) {
+        spatialImporters.push(`${file}: ${specifier}`);
       }
     }
     const apiMatches = text.match(/\b(?:EffectComposer|Clock|renderAsync)\b/g);
@@ -140,6 +151,7 @@ test("application source respects banned API, rendering, and privacy boundaries"
   expect(bannedImports).toEqual([]);
   expect(bannedApis).toEqual([]);
   expect(privacyMatches).toEqual([]);
+  expect(spatialImporters).toEqual([]);
 
   expect(
     files
@@ -152,6 +164,7 @@ test("application source respects banned API, rendering, and privacy boundaries"
     path.join("src", "components", "spatial", "SpatialHeroMount.tsx"),
     path.join("src", "components", "spatial", "WebGLScene.tsx"),
     path.join("src", "components", "spatial", "WebGPUScene.tsx"),
+    path.join("src", "components", "spatial", "spatial-scene.tsx"),
     path.join("src", "components", "theme-toggle.tsx"),
   ]);
 

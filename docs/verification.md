@@ -44,18 +44,28 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   trap, Escape close and focus return, scroll lock, pointer activation, theme
   command, reduced-motion computed transitions and native scroll, immediate
   theme state changes.
-- `tests/spatial.spec.ts` — tier decision rule, GPU fall-through chain,
-  zero-GPU fallback with no Three.js imports, lazy island wiring, approved
-  Three.js entry points and banned-API absence, forced-WebGL 2 vs WebGPU source
-  split, home stage mounting without page errors, reduced-motion zero-GPU mode
-  with no Three.js chunk request or canvas, and canvas disposal after
-  client-side navigation away from the home route.
+- `tests/spatial.spec.ts` and `tests/spatial-gpu.spec.ts` — tier decision rule
+  and forced zero-GPU precedence, GPU fall-through chain, zero-GPU fallback
+  with no Three.js imports, lazy island wiring, approved Three.js entry points
+  and banned-API absence, forced-WebGL 2 vs WebGPU source split, home stage
+  mounting without page errors, and reduced-motion zero-GPU mode with no
+  Three.js chunk request or canvas. The GPU project runs first in its own
+  browser instance and, in a forced WebGL 2 environment with instrumented
+  WebGL draw calls, verifies `data-spatial-tier`/`data-spatial-backend`
+  honesty, the 1.5 mobile DPR cap at `deviceScaleFactor: 2`, pause while the
+  document is hidden, resume on visibility, disposal on client-side navigation
+  (`disposed` state, detached canvas, zero further draws), immediate disposal
+  when reduced motion is enabled at runtime, and the mobile (≤800 KB) and
+  desktop (≤2.5 MB) lazy 3D tiers with non-zero Three.js transfer whenever a
+  canvas rendered.
 - `tests/performance.spec.ts` — cold-context critical-shell transfer size
   (document + CSS + JS minus the content-identified Three.js lazy tier, ≤ 250 KB
-  gzipped) across all 31 routes, home lazy-3D tier ≤ 800 KB gzipped with 0 bytes
-  on every other route, gzip encoding assertion, and no Three.js/TSL/3D or
-  remote requests (matched against request pathnames, not random Next.js RSC
-  prefetch query strings); writes `.artifacts/verification/critical-shell.json`.
+  gzipped) across all 31 routes, gzip/Brotli encoding assertion, and no
+  Three.js/TSL/3D or remote requests (matched against request pathnames, not
+  random Next.js RSC prefetch query strings); writes
+  `.artifacts/verification/critical-shell.json`. The lazy 3D tier is measured
+  in the GPU project so the measurement never runs in a degraded graphics
+  process.
 - `tests/content-integrity.spec.ts` — snapshot completeness and authenticated
   provenance, modeled counts, ownership, outcome/discovery/private boundaries,
   banned GPU/animation imports and APIs (with `three/webgpu`/`three/tsl`
@@ -65,10 +75,10 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
 
 ## Latest reviewed run
 
-2026-12-18 — `npm run test:site` with local Chromium: **62 passed, 0 failed**.
+2026-12-18 — `npm run test:site` with local Chromium: **65 passed, 0 failed**.
 Critical-shell transfer across all 31 routes was **158.7–175.9 KB gzipped**
-(`/` 164.8 KB, `/work` 167.0 KB), all served with gzip. The home lazy 3D tier
-measured **226.7 KB gzipped**; all other routes loaded 0 bytes of it. The
+(`/` 164.2 KB, `/work` 167.0 KB), all served with gzip. The home lazy 3D tier
+measured **227.3 KB gzipped**; all other routes loaded 0 bytes of it. The
 reduced-motion path requested no Three.js chunk and rendered no canvas. No
 route made a Three.js/TSL/3D asset request by pathname or a remote runtime
 request.
@@ -118,3 +128,18 @@ request.
 - Any additional modal/dialog surface added later needs its own focus-trap,
   Escape-close, and focus-return verification; the command palette is the only
   modal surface currently implemented.
+
+## Documented spatial trade-offs
+
+- Three.js chunks are identified by content because Turbopack hashes chunk
+  filenames. The home assertion requires a non-zero Three.js transfer whenever
+  a canvas rendered, so a renamed identifier fails loudly instead of passing
+  vacuously.
+- A lost rendering context is disposed and reported; restoration
+  (`webglcontextrestored`) is not attempted, and the next tier or the zero-GPU
+  experience takes over.
+- Scene colors read the active theme's CSS tokens at scene start; toggling the
+  theme while the scene is mounted does not recolor the live canvas.
+- The rotating canvas has no in-page pause control. The OS reduced-motion
+  preference is honored live (the scene is disposed as soon as it changes),
+  which is the documented mechanism for stopping the motion.

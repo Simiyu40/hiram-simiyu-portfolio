@@ -64,3 +64,100 @@ export function isThreeAssetRequest(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * Turbopack chunk names are hashed, so Three.js chunks are identified by
+ * content. Each unique script URL is downloaded once. A failed download
+ * throws: it must never be treated as "not a Three.js chunk".
+ */
+const scriptContentCache = new Map<string, string>();
+
+export async function scriptContents(
+  request: import("@playwright/test").APIRequestContext,
+  urls: readonly string[],
+): Promise<Map<string, string>> {
+  const scripts = new Map<string, string>();
+  for (const url of new Set(urls)) {
+    if (!new URL(url).pathname.endsWith(".js")) continue;
+    let text = scriptContentCache.get(url);
+    if (text === undefined) {
+      const response = await request.get(url);
+      if (!response.ok()) {
+        throw new Error(`Script ${url} could not be fetched for classification`);
+      }
+      text = await response.text();
+      scriptContentCache.set(url, text);
+    }
+    scripts.set(url, text);
+  }
+  return scripts;
+}
+
+export function isSpatialScript(text: string): boolean {
+  return text.includes("WebGPURenderer") || text.includes("TorusKnotGeometry");
+}
+
+export interface ResourceSize {
+  readonly url: string;
+  readonly transferSize: number;
+}
+
+export async function spatialTransferBytes(
+  request: import("@playwright/test").APIRequestContext,
+  requestUrls: readonly string[],
+  resources: readonly ResourceSize[],
+): Promise<number> {
+  const scripts = await scriptContents(request, requestUrls);
+  const spatialUrls = new Set(
+    Array.from(scripts.entries())
+      .filter(([, text]) => isSpatialScript(text))
+      .map(([url]) => url),
+  );
+  return resources
+    .filter((resource) => spatialUrls.has(resource.url))
+    .reduce((sum, resource) => sum + resource.transferSize, 0);
+}
+
+export async function readResourceSizes(
+  page: import("@playwright/test").Page,
+): Promise<{
+  document: number;
+  css: number;
+  js: number;
+  other: number;
+  resources: ResourceSize[];
+}> {
+  return page.evaluate(() => {
+    const navigation = performance.getEntriesByType(
+      "navigation",
+    )[0] as PerformanceNavigationTiming | undefined;
+    const resources = performance.getEntriesByType(
+      "resource",
+    ) as PerformanceResourceTiming[];
+    let css = 0;
+    let js = 0;
+    let other = 0;
+
+    for (const resource of resources) {
+      const pathname = new URL(resource.name).pathname;
+      if (resource.initiatorType === "script" || pathname.endsWith(".js")) {
+        js += resource.transferSize;
+      } else if (pathname.endsWith(".css")) {
+        css += resource.transferSize;
+      } else {
+        other += resource.transferSize;
+      }
+    }
+
+    return {
+      document: navigation?.transferSize ?? 0,
+      css,
+      js,
+      other,
+      resources: resources.map((resource) => ({
+        url: resource.name,
+        transferSize: resource.transferSize,
+      })),
+    };
+  });
+}

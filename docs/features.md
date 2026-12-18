@@ -150,14 +150,14 @@ remaining Phase 2+ items stay unchecked until their evidence exists.
   renderer, pipeline, geometry, material, observers, listeners, animation
   frame, and canvas on unmount. The tier chain (`webgpu → webgl2 → zero-gpu`) is
   unit-tested; the reduced-motion test asserts no Three.js chunk request and
-  no canvas. Measured on 2026-12-18: home lazy 3D tier 226.7 KB gzip (≤800 KB
+  no canvas. Measured on 2026-12-18: home lazy 3D tier 227.3 KB gzip (≤800 KB
   mobile budget), all other routes 0 bytes.
 - [ ] Progressive GSAP/Lenis enhancements strictly non-essential and disabled
   under `prefers-reduced-motion: reduce`.
 - [ ] Compressed critical-shell and lazy-tier budget measurements with 4× CPU
   mobile LCP/INP/CLS evidence. (The committed suite measures the critical shell
   at 158.7–175.9 KB gzipped on all 31 routes and the home lazy 3D tier at
-  226.7 KB gzipped; 4× CPU Web Vitals measurement remains pending.)
+  227.3 KB gzipped; 4× CPU Web Vitals measurement remains pending.)
 - [ ] D2i proof assets, permission details, and deployment evidence; only then
   promote from `In Discovery` and publish a case study.
 - [ ] Owner confirmation of any Kipriria contact/currency corrections or

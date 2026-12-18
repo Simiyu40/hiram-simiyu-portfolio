@@ -28,7 +28,7 @@
 - All meaningful identity, project, case-study, and contact content must render as semantic HTML on the server.
 - Do not place essential copy inside a canvas, WebGL scene, SVG-only graphic, or client-only component.
 - No Three.js or TSL import may appear in the root layout, route shell, editorial content, navigation, or case-study prose module.
-- The future spatial hero is one isolated lazy client island. It must dispose geometry, materials, textures, observers, animation frames, and renderer resources when unmounted.
+- The spatial hero is one isolated lazy client island. It must dispose geometry, materials, textures, observers, animation frames, and renderer resources when unmounted.
 - Prefer WebGPU, fall back to WebGL 2 with `forceWebGL: true`, and ship a zero-GPU SVG/CSS experience with **no Three.js download** when reduced motion, Save-Data, slow network, blocked context, or renderer failure requires it.
 
 ## Content integrity: zero fabrication

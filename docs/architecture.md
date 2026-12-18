@@ -49,7 +49,7 @@ explicit approval and a full verification run.
 | `typescript` | `6.0.3` | Strict type checking |
 | `tailwindcss` / `@tailwindcss/postcss` | `4.3.5` | Styling |
 | `postcss` | `8.5.35` | CSS pipeline |
-| `three` / `@types/three` | `0.187.0` | Future isolated WebGPU/TSL island |
+| `three` / `@types/three` | `0.187.0` | Isolated WebGPU/TSL spatial island |
 | `gsap` | `3.15.1` | Optional isolated animation enhancement |
 | `lenis` | `1.3.31` | Optional progressive smooth-scroll enhancement |
 | `lucide-react` | `1.94.0` | Icons |
@@ -87,7 +87,7 @@ Verified against installed `node_modules/three@0.187.0` and
 }
 ```
 
-Approved GPU imports (future isolated island only):
+Approved GPU imports (isolated spatial island only):
 
 ```ts
 import {
@@ -157,7 +157,7 @@ exports total. `@types/three/build/three.webgpu.d.ts` re-exports
 ## Rendering boundaries
 
 1. All meaningful content is semantic SSR HTML.
-2. The future spatial hero is one lazy isolated client island, dynamically
+2. The spatial hero is one lazy isolated client island, dynamically
    imported only after the shell and only when runtime eligibility passes.
 3. Renderer selection: prefer WebGPU (`WebGPURenderer`), fall back to WebGL 2
    with `forceWebGL: true`, and fall back to a zero-GPU SVG/CSS experience with
@@ -311,3 +311,4 @@ empty pages or feature claims.
 - Outcomes are `Not Yet Measured` unless methods, task sets, participants,
   findings, and fixes are available.
 - If code and docs conflict, stop and reconcile before continuing.
+

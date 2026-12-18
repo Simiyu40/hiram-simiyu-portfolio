@@ -2,9 +2,9 @@
 
 Hard budgets for the Hiram Simiyu portfolio. A failing budget blocks merge; do
 not weaken a gate or source check to make a change pass. The current build
-contains semantic SSR project pages but no Three.js/TSL, 3D assets, GSAP, or
-Lenis, so the lazy-3D budgets apply only when the future spatial island is
-implemented.
+contains semantic SSR project pages and the isolated lazy spatial island, but
+no GSAP, Lenis, or external 3D assets, so the lazy-3D budgets apply to the
+spatial island's Three.js chunk.
 
 ## Budget summary
 
@@ -44,7 +44,7 @@ Additional rendering caps:
 - The root layout, route shell, editorial content, navigation, and case-study
   prose must not import `three`, `three/webgpu`, `three/tsl`, GSAP scene code,
   or spatial assets.
-- The future spatial hero is one isolated lazy client island. Load its module
+- The spatial hero is one isolated lazy client island. Load its module
   only after shell hydration and only when the runtime qualifies for the 3D
   tier.
 - All meaningful identity, project, case-study, and contact copy is semantic
@@ -114,8 +114,8 @@ Before Phase 2 sign-off:
   390×844 viewport, and cold Playwright contexts on all 31 routes. Three.js
   chunks are identified by content (Turbopack hashes their filenames) and
   excluded from the critical shell, which measured **158.7–175.9 KB compressed**
-  per route (`/` 164.8 KB; `/work` 167.0 KB), below the 250 KB budget. The home
-  route's lazy 3D tier measured **226.7 KB compressed**, below the 800 KB
+  per route (`/` 164.2 KB; `/work` 167.0 KB), below the 250 KB budget. The home
+  route's lazy 3D tier measured **227.3 KB compressed**, below the 800 KB
   mobile budget; every other route loaded **0 bytes** of the 3D tier.
 - The reduced-motion test asserts zero-GPU selection with no Three.js chunk
   request and no canvas. No route made a remote runtime request.
