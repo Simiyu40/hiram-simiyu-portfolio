@@ -5,15 +5,46 @@ import { expect, test } from "@playwright/test";
 import { BASE_URL, isThreeAssetRequest, routes } from "./helpers";
 
 const CRITICAL_SHELL_BUDGET_BYTES = 250 * 1024;
+const MOBILE_LAZY_3D_BUDGET_BYTES = 800 * 1024;
+
+/**
+ * Turbopack chunk names are hashed, so Three.js chunks are identified by
+ * content. Each unique script URL is downloaded once for the whole run.
+ */
+const scriptContentCache = new Map<string, string>();
+
+async function scriptContents(
+  request: import("@playwright/test").APIRequestContext,
+  urls: readonly string[],
+): Promise<Map<string, string>> {
+  const scripts = new Map<string, string>();
+  for (const url of new Set(urls)) {
+    if (!new URL(url).pathname.endsWith(".js")) continue;
+    let text = scriptContentCache.get(url);
+    if (text === undefined) {
+      const response = await request.get(url);
+      text = response.ok() ? await response.text() : "";
+      scriptContentCache.set(url, text);
+    }
+    scripts.set(url, text);
+  }
+  return scripts;
+}
+
+function isSpatialScript(text: string): boolean {
+  return text.includes("WebGPURenderer") || text.includes("TorusKnotGeometry");
+}
 
 test("critical shell stays within 250 KB gzipped on every route with no 3D or remote requests", async ({
   browser,
+  request,
 }) => {
   test.setTimeout(240_000);
   const measurements: Array<{
     route: string;
     criticalBytes: number;
     criticalKB: number;
+    spatialBytes: number;
     encoding: string;
     breakdown: {
       document: number;
@@ -30,7 +61,7 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
     });
     const page = await context.newPage();
     const requestUrls: string[] = [];
-    page.on("request", (request) => requestUrls.push(request.url()));
+    page.on("request", (req) => requestUrls.push(req.url()));
 
     const response = await page.goto(`${BASE_URL}${route}`, {
       waitUntil: "networkidle",
@@ -45,6 +76,10 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
       const resources = performance.getEntriesByType(
         "resource",
       ) as PerformanceResourceTiming[];
+      const resourceSizes = resources.map((resource) => ({
+        url: resource.name,
+        transferSize: resource.transferSize,
+      }));
       let css = 0;
       let js = 0;
       let other = 0;
@@ -65,16 +100,33 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
         css,
         js,
         other,
+        resourceSizes,
       };
     });
 
-    const criticalBytes = perf.document + perf.css + perf.js;
+    const scripts = await scriptContents(request, requestUrls);
+    const spatialUrls = new Set(
+      Array.from(scripts.entries())
+        .filter(([, text]) => isSpatialScript(text))
+        .map(([url]) => url),
+    );
+    const spatialBytes = perf.resourceSizes
+      .filter((resource) => spatialUrls.has(resource.url))
+      .reduce((sum, resource) => sum + resource.transferSize, 0);
+
+    const criticalBytes = perf.document + perf.css + perf.js - spatialBytes;
     measurements.push({
       route,
       criticalBytes,
       criticalKB: Math.round((criticalBytes / 1024) * 10) / 10,
+      spatialBytes,
       encoding,
-      breakdown: perf,
+      breakdown: {
+        document: perf.document,
+        css: perf.css,
+        js: perf.js,
+        other: perf.other,
+      },
     });
 
     expect(encoding, `${route} should be served with gzip`).toBe("gzip");
@@ -82,6 +134,19 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
       criticalBytes,
       `${route} critical shell is ${criticalBytes} bytes`,
     ).toBeLessThanOrEqual(CRITICAL_SHELL_BUDGET_BYTES);
+
+    if (route === "/") {
+      // The home route may load the lazy 3D tier; it is budgeted separately.
+      expect(
+        spatialBytes,
+        `home lazy 3D tier is ${spatialBytes} bytes`,
+      ).toBeLessThanOrEqual(MOBILE_LAZY_3D_BUDGET_BYTES);
+    } else {
+      expect(
+        spatialBytes,
+        `${route} loaded the lazy 3D tier`,
+      ).toBe(0);
+    }
 
     expect(
       requestUrls.filter(isThreeAssetRequest),

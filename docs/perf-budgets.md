@@ -100,25 +100,27 @@ Before Phase 2 sign-off:
    WebGL post-processing) or legacy `three` entry point appears in application
    source.
 
-## Current baseline (Phase 2 project pages, no spatial island)
+## Current baseline (spatial hero implemented)
 
-- No 3D hero, sandbox, GSAP/Lenis enhancement, external font, or Three.js/TSL
-  import exists in application source.
+- The isolated spatial island is implemented under `src/components/spatial/`:
+  eligibility gate before any Three.js import, lazy `WebGPU`/`WebGL 2` scene
+  imports, shared `three/webgpu` + `three/tsl` runtime with `RenderPipeline`,
+  zero-GPU SVG/CSS fallback, DPR caps (1.5 mobile / 2.0 desktop),
+  IntersectionObserver and visibility pause, and full disposal.
 - `npm run build` on 2026-12-18 (Next.js 16.5.3, Turbopack) prerendered `/`,
   `/_not-found`, `/icon.svg`, `/work`, and 29 `/work/[slug]` routes.
-- Critical-shell measurement on 2026-12-18 used the committed
+- Critical-shell and lazy-tier measurement on 2026-12-18 used the committed
   `tests/performance.spec.ts` suite against production `npm run start`, gzip, a
-  390×844 viewport, and cold Playwright contexts on all 31 routes, including
-  the command palette client island and its SSR command payload.
-  Document + CSS + JS transfer sizes from `PerformanceResourceTiming` were
-  156.5–173.6 KB compressed per route (`/` 160.0 KB; `/work` 164.8 KB; detail
-  routes up to 173.6 KB), below the 250 KB budget. See
-  `docs/verification.md`. This is a transfer-size check, not a full 4× CPU
-  Web Vitals sign-off.
-- No route requested a Three.js/TSL chunk or 3D asset, and no route made a
-  remote runtime request.
-- Detailed network waterfall, 4× CPU LCP/INP/CLS, and lazy-tier payload
-  measurement remain deferred until the spatial island exists.
+  390×844 viewport, and cold Playwright contexts on all 31 routes. Three.js
+  chunks are identified by content (Turbopack hashes their filenames) and
+  excluded from the critical shell, which measured **158.7–175.9 KB compressed**
+  per route (`/` 164.8 KB; `/work` 167.0 KB), below the 250 KB budget. The home
+  route's lazy 3D tier measured **226.7 KB compressed**, below the 800 KB
+  mobile budget; every other route loaded **0 bytes** of the 3D tier.
+- The reduced-motion test asserts zero-GPU selection with no Three.js chunk
+  request and no canvas. No route made a remote runtime request.
+- 4× CPU LCP/INP/CLS measurement remains deferred; the committed suite is a
+  transfer-size check, not a full Web Vitals sign-off.
 
 ## Required quality gates
 

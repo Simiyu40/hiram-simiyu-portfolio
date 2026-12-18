@@ -114,12 +114,18 @@ test("application source respects banned API, rendering, and privacy boundaries"
   const bannedImports: string[] = [];
   const bannedApis: string[] = [];
   const privacyMatches: string[] = [];
+  const spatialPathPrefix = "src/components/spatial/";
   for (const { file, text } of files) {
-    const importMatches = text.match(
-      /\b(?:from|import)\s*\(?\s*["'](?:three(?:\/webgpu|\/tsl)?|gsap|lenis)["']/g,
+    const importSpecifiers = Array.from(
+      text.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g),
+      (match) => match[1] ?? "",
     );
-    if (importMatches) {
-      bannedImports.push(`${file}: ${importMatches.join(", ")}`);
+    for (const specifier of importSpecifiers) {
+      const bannedEverywhere = ["three", "gsap", "lenis"].includes(specifier);
+      const spatialOnly = ["three/webgpu", "three/tsl"].includes(specifier);
+      if ((bannedEverywhere || spatialOnly) && !file.startsWith(spatialPathPrefix)) {
+        bannedImports.push(`${file}: ${specifier}`);
+      }
     }
     const apiMatches = text.match(/\b(?:EffectComposer|Clock|renderAsync)\b/g);
     if (apiMatches) {
@@ -142,6 +148,10 @@ test("application source respects banned API, rendering, and privacy boundaries"
       .sort(),
   ).toEqual([
     path.join("src", "components", "command-palette.tsx"),
+    path.join("src", "components", "spatial", "SpatialHero.tsx"),
+    path.join("src", "components", "spatial", "SpatialHeroMount.tsx"),
+    path.join("src", "components", "spatial", "WebGLScene.tsx"),
+    path.join("src", "components", "spatial", "WebGPUScene.tsx"),
     path.join("src", "components", "theme-toggle.tsx"),
   ]);
 

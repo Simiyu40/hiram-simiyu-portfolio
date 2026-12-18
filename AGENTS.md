@@ -10,7 +10,7 @@
 
 ## Scope and phase discipline
 
-- Phase 1 governance and verified data are complete. The approved Phase 2 project-pages increment is implemented: semantic SSR home, `/work` index, 29 `/work/[slug]` case-study/repository pages, design-token themes, an accessible theme toggle, an accessible command palette sourced from verified data, safe recorded-README rendering, provenance labels, and a committed Playwright/axe verification suite (`npm run test:site`, documented in `docs/verification.md`). No sandbox, GSAP/Lenis enhancement, 3D hero, or other Phase 2+ item may be added without approval.
+- Phase 1 governance and verified data are complete. The approved Phase 2 increments are implemented: semantic SSR home, `/work` index, 29 `/work/[slug]` case-study/repository pages, design-token themes, an accessible theme toggle, an accessible command palette sourced from verified data, safe recorded-README rendering, provenance labels, an isolated lazy spatial hero (WebGPU → WebGL 2 → zero-GPU), and a committed Playwright/axe verification suite (`npm run test:site`, documented in `docs/verification.md`). No sandbox, GSAP/Lenis enhancement, or other Phase 2+ item may be added without approval.
 - Read `docs/features.md` before working. Do not mark a checkbox complete until its acceptance evidence exists.
 - Implement smaller verifiable increments. Keep the project type-safe and buildable between increments.
 

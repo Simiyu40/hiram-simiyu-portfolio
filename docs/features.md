@@ -138,15 +138,26 @@ remaining Phase 2+ items stay unchecked until their evidence exists.
   speech output are verified in `tests/interaction.spec.ts`,
   `tests/accessibility.spec.ts`, and `docs/verification.md`. No other modal
   dialog surfaces exist yet.
-- [ ] Isolated lazy spatial hero using `three/webgpu` + `three/tsl` and
+- [x] **Isolated lazy spatial hero using `three/webgpu` + `three/tsl` and
   `RenderPipeline`, with WebGPU → WebGL 2 (`forceWebGL: true`) → Zero-GPU
-  fallback and full resource disposal.
+  fallback and full resource disposal** — `src/components/spatial/` is the only
+  source that imports `three/webgpu`/`three/tsl`. `SpatialHeroMount` lazy-loads
+  the island with `next/dynamic` (`ssr: false`); the eligibility gate runs
+  before any Three.js import and selects zero-GPU for reduced motion, Save-Data,
+  slow connections, or missing GPU support. `spatial-scene-runtime.ts` renders a
+  TSL torus knot through `RenderPipeline`, caps DPR at 1.5 mobile / 2.0 desktop,
+  pauses via IntersectionObserver and `visibilitychange`, and disposes the
+  renderer, pipeline, geometry, material, observers, listeners, animation
+  frame, and canvas on unmount. The tier chain (`webgpu → webgl2 → zero-gpu`) is
+  unit-tested; the reduced-motion test asserts no Three.js chunk request and
+  no canvas. Measured on 2026-12-18: home lazy 3D tier 226.7 KB gzip (≤800 KB
+  mobile budget), all other routes 0 bytes.
 - [ ] Progressive GSAP/Lenis enhancements strictly non-essential and disabled
   under `prefers-reduced-motion: reduce`.
 - [ ] Compressed critical-shell and lazy-tier budget measurements with 4× CPU
-  mobile LCP/INP/CLS evidence. (The committed suite measures the critical
-  shell on all 31 routes at 156.5–173.6 KB gzipped; 4× CPU Web Vitals and
-  lazy-tier measurement remain pending because no spatial island exists.)
+  mobile LCP/INP/CLS evidence. (The committed suite measures the critical shell
+  at 158.7–175.9 KB gzipped on all 31 routes and the home lazy 3D tier at
+  226.7 KB gzipped; 4× CPU Web Vitals measurement remains pending.)
 - [ ] D2i proof assets, permission details, and deployment evidence; only then
   promote from `In Discovery` and publish a case study.
 - [ ] Owner confirmation of any Kipriria contact/currency corrections or

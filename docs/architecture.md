@@ -6,17 +6,17 @@ must agree; if they conflict, stop and reconcile before adding behavior.
 
 ## Current implementation scope
 
-Phase 1 governance, pinned foundation, verified data ingestion, and the minimal
-SSR shell are complete. The approved Phase 2 increments add semantic SSR
-editorial pages, an accessible command palette, and a design-token component
-system driven only by `src/data/contact.ts`, `src/data/portfolio.ts`, and the
-generated snapshot:
+Phase 1 governance, pinned foundation, verified data ingestion, the minimal
+SSR shell, semantic SSR editorial pages, the accessible command palette, the
+design-token component system, and the approved isolated lazy spatial hero
+are implemented:
 
 - `src/app/layout.tsx` — root metadata, skip link, header/footer, and pre-paint
   stored-theme initialization.
 - `src/app/page.tsx` — identity home with primary `/work` CTA, verified
   snapshot facts, case studies, featured original repositories, category
-  counts, private-deployment disclosure, and contact channels.
+  counts, private-deployment disclosure, the lazy spatial hero mount, and
+  contact channels.
 - `src/app/work/page.tsx` — `/work` index of 3 case-study records and all 26
   public repositories grouped by reviewed category.
 - `src/app/work/[slug]/page.tsx` — 29 statically generated detail routes (3
@@ -26,11 +26,14 @@ generated snapshot:
   header trigger and `Ctrl`/`Cmd`+`K` dialog with searchable commands derived
   from verified pages, case studies, repositories, contact channels, and the
   theme action; focus trapping, Escape close, focus return, and scroll lock.
+- `src/components/spatial/**` — the single spatial hero island: eligibility
+  decision, lazy scene imports, WebGPU and forced-WebGL 2 scenes over one
+  shared runtime, zero-GPU SVG/CSS fallback, and full disposal.
 - `src/app/not-found.tsx`, `src/app/icon.svg`, `src/app/globals.css` — 404,
-  icon, and theme/palette tokens and layout.
+  icon, and theme/palette/spatial tokens and layout.
 
-No sandbox, GSAP/Lenis enhancement, or Three.js/TSL spatial island exists yet.
-Those remain Phase 2+ items requiring approval.
+No sandbox or GSAP/Lenis enhancement exists yet. Those remain Phase 2+ items
+requiring approval.
 
 ## Pinned stack
 
@@ -191,6 +194,14 @@ src/
     site-footer.tsx
     site-header.tsx      # server component building verified palette commands
     theme-toggle.tsx     # client island: persisted theme switch
+    spatial/             # the only modules allowed to import three/webgpu or three/tsl
+      spatial-eligibility.ts   # tier decision rule and GPU fall-through chain
+      spatial-fallback.tsx     # zero-GPU SVG/CSS composition
+      spatial-scene-runtime.ts # shared WebGPU/WebGL2 scene, loop control, disposal
+      SpatialHero.tsx          # tier state, lazy scene import, fallback rendering
+      SpatialHeroMount.tsx     # client wrapper: next/dynamic with ssr: false
+      WebGLScene.tsx           # forced-WebGL 2 scene (forceWebGL: true)
+      WebGPUScene.tsx          # preferred WebGPU scene
   data/
     contact.ts            # canonical identity/contact + CTA
     portfolio.ts          # typed access to verified snapshot and case studies
@@ -220,8 +231,6 @@ docs/
 
 Reserved Phase 2+ boundaries (not yet implemented):
 
-- `src/components/spatial/**` — isolated lazy Three.js/TSL island and zero-GPU
-  fallback; only place allowed to import `three/webgpu` / `three/tsl`.
 - `src/content/**` — optional long-form case-study prose modules, still sourced
   from `src/data/portfolio.ts` facts.
 

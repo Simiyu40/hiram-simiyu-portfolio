@@ -44,23 +44,34 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   trap, Escape close and focus return, scroll lock, pointer activation, theme
   command, reduced-motion computed transitions and native scroll, immediate
   theme state changes.
+- `tests/spatial.spec.ts` — tier decision rule, GPU fall-through chain,
+  zero-GPU fallback with no Three.js imports, lazy island wiring, approved
+  Three.js entry points and banned-API absence, forced-WebGL 2 vs WebGPU source
+  split, home stage mounting without page errors, reduced-motion zero-GPU mode
+  with no Three.js chunk request or canvas, and canvas disposal after
+  client-side navigation away from the home route.
 - `tests/performance.spec.ts` — cold-context critical-shell transfer size
-  (document + CSS + JS ≤ 250 KB gzipped) across all 31 routes, gzip encoding
-  assertion, and no Three.js/TSL/3D or remote requests (matched against request
-  pathnames, not random Next.js RSC prefetch query strings); writes
-  `.artifacts/verification/critical-shell.json`.
+  (document + CSS + JS minus the content-identified Three.js lazy tier, ≤ 250 KB
+  gzipped) across all 31 routes, home lazy-3D tier ≤ 800 KB gzipped with 0 bytes
+  on every other route, gzip encoding assertion, and no Three.js/TSL/3D or
+  remote requests (matched against request pathnames, not random Next.js RSC
+  prefetch query strings); writes `.artifacts/verification/critical-shell.json`.
 - `tests/content-integrity.spec.ts` — snapshot completeness and authenticated
   provenance, modeled counts, ownership, outcome/discovery/private boundaries,
-  banned GPU/animation imports and APIs, `use client` isolation, single
+  banned GPU/animation imports and APIs (with `three/webgpu`/`three/tsl`
+  confined to `src/components/spatial/`), `use client` isolation, single
   sanctioned theme-init inline script, and no student IDs or secrets in source
   or snapshot.
 
 ## Latest reviewed run
 
-2026-12-18 — `npm run test:site` with local Chromium: **52 passed, 0
-failed**. Critical-shell transfer across all 31 routes was **156.5–173.6 KB
-gzipped** (`/` 160.0 KB, `/work` 164.8 KB; detail routes up to 173.6 KB), all
-served with gzip, with no Three.js/TSL/3D or remote runtime request.
+2026-12-18 — `npm run test:site` with local Chromium: **62 passed, 0 failed**.
+Critical-shell transfer across all 31 routes was **158.7–175.9 KB gzipped**
+(`/` 164.8 KB, `/work` 167.0 KB), all served with gzip. The home lazy 3D tier
+measured **226.7 KB gzipped**; all other routes loaded 0 bytes of it. The
+reduced-motion path requested no Three.js chunk and rendered no canvas. No
+route made a Three.js/TSL/3D asset request by pathname or a remote runtime
+request.
 
 ## Manual and assistive checks
 
@@ -102,8 +113,8 @@ served with gzip, with no Three.js/TSL/3D or remote runtime request.
 
 ## Deferred verification
 
-- 4× CPU mobile LCP/INP/CLS measurement and lazy-tier payload checks remain
-  pending until the isolated spatial hero exists.
+- 4× CPU mobile LCP/INP/CLS measurement of the spatial hero remains pending;
+  the committed suite measures compressed transfer sizes only.
 - Any additional modal/dialog surface added later needs its own focus-trap,
   Escape-close, and focus-return verification; the command palette is the only
   modal surface currently implemented.
