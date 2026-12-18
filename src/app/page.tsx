@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CaseStudyCard, RepositoryCard } from "@/components/cards";
+import { SpatialHeroMount } from "@/components/spatial/SpatialHeroMount";
 import {
   contactChannels,
   identity,
@@ -105,6 +106,7 @@ export default function HomePage() {
             </Link>
           </aside>
         </div>
+        <SpatialHeroMount />
       </section>
 
       <section

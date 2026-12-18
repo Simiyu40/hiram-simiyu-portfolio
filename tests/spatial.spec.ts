@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+
+import { BASE_URL, isThreeAssetRequest } from "./helpers";
 
 import { getSpatialTier } from "../src/components/spatial/spatial-eligibility";
 
@@ -54,11 +57,21 @@ test("spatial tier selection applies the documented decision rule", () => {
 });
 
 test("zero-gpu fallback source contains no Three.js imports", () => {
-  const fs = require("node:fs");
   const text = fs.readFileSync(
     "src/components/spatial/spatial-fallback.tsx",
     "utf8",
   );
   expect(text).not.toMatch(/from\s+["']three/);
   expect(text).not.toMatch(/import\s+["']three/);
+});
+
+test("home dynamically imports the spatial hero island after shell hydration", () => {
+  const pageText = fs.readFileSync("src/app/page.tsx", "utf8");
+  expect(pageText).toContain("SpatialHeroMount");
+  const mountText = fs.readFileSync(
+    "src/components/spatial/SpatialHeroMount.tsx",
+    "utf8",
+  );
+  expect(mountText).toContain("ssr: false");
+  expect(mountText).not.toContain("three");
 });

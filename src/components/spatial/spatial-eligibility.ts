@@ -55,11 +55,15 @@ function detectWebgl2Available(): boolean {
   return Boolean(canvas.getContext("webgl2"));
 }
 
-export function isSpatialFallbackRequired(): boolean {
+export function getSpatialTierFromEnvironment(): SpatialTier {
   return getSpatialTier({
     prefersReducedMotion: detectPrefersReducedMotion(),
     connection: detectConnection(),
     webgpuAvailable: detectWebgpuAvailable(),
     webgl2Available: detectWebgl2Available(),
-  }) === "zero-gpu";
+  });
+}
+
+export function isSpatialFallbackRequired(): boolean {
+  return getSpatialTierFromEnvironment() === "zero-gpu";
 }
