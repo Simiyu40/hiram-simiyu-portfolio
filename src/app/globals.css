@@ -1009,11 +1009,15 @@ h5.card-title {
   line-height: 1.5;
 }
 
+.spatial-mount {
+  margin-top: 1.5rem;
+  min-height: 12rem;
+}
+
 .spatial-fallback {
   display: block;
   width: min(100%, 24rem);
-  height: 9rem;
-  margin-top: 1.5rem;
+  height: 12rem;
 }
 
 .spatial-fallback-svg {
@@ -1025,13 +1029,11 @@ h5.card-title {
   position: relative;
   width: min(100%, 24rem);
   height: 12rem;
-  margin-top: 1.5rem;
 }
 
 .spatial-stage .spatial-fallback {
   width: 100%;
   height: 100%;
-  margin-top: 0;
 }
 
 .spatial-stage-fallback {

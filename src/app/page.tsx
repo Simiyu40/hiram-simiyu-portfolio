@@ -106,7 +106,11 @@ export default function HomePage() {
             </Link>
           </aside>
         </div>
-        <SpatialHeroMount />
+        <div className="wrap">
+          <div className="spatial-mount">
+            <SpatialHeroMount />
+          </div>
+        </div>
       </section>
 
       <section

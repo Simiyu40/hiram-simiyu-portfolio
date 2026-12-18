@@ -11,13 +11,21 @@ export interface SpatialEligibilityInput {
 }
 
 const SLOW_NETWORK_TYPES: readonly string[] = ["slow-2g", "2g", "3g"];
+const ADAPTER_PROBE_TIMEOUT_MS = 500;
+
+export function isForcedZeroGpu(
+  prefersReducedMotion: boolean,
+  connection: SpatialEligibilityInput["connection"],
+): boolean {
+  return (
+    prefersReducedMotion ||
+    connection?.saveData === true ||
+    SLOW_NETWORK_TYPES.includes(connection?.effectiveType ?? "")
+  );
+}
 
 export function getSpatialTier(input: SpatialEligibilityInput): SpatialTier {
-  if (
-    input.prefersReducedMotion ||
-    input.connection?.saveData ||
-    SLOW_NETWORK_TYPES.includes(input.connection?.effectiveType ?? "")
-  ) {
+  if (isForcedZeroGpu(input.prefersReducedMotion, input.connection)) {
     return "zero-gpu";
   }
   if (input.webgpuAvailable) {
@@ -30,26 +38,60 @@ export function getSpatialTier(input: SpatialEligibilityInput): SpatialTier {
 }
 
 function detectPrefersReducedMotion(): boolean {
-  return typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof window === "undefined") return false;
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
 }
 
 function detectConnection(): SpatialEligibilityInput["connection"] {
   if (typeof navigator === "undefined") return undefined;
-  const connection = (
-    navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-    }
-  ).connection;
-  if (!connection) return undefined;
-  return { saveData: connection.saveData, effectiveType: connection.effectiveType };
+  try {
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (!connection) return undefined;
+    return {
+      saveData: connection.saveData,
+      effectiveType: connection.effectiveType,
+    };
+  } catch {
+    return undefined;
+  }
 }
 
-function detectWebgpuAvailable(): boolean {
+/**
+ * WebGPU counts as available only when an adapter can actually be obtained.
+ * Merely exposing `navigator.gpu` is not enough: a blocked or absent GPU can
+ * still expose the API, and importing Three.js in that state would waste the
+ * whole lazy-tier payload before the renderer fails.
+ */
+async function detectWebgpuAdapter(): Promise<boolean> {
   if (typeof navigator === "undefined") return false;
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter?: unknown } })
-    .gpu;
-  return Boolean(gpu && typeof gpu.requestAdapter === "function");
+  const gpu = (
+    navigator as Navigator & {
+      gpu?: { requestAdapter?: () => Promise<unknown> };
+    }
+  ).gpu;
+  if (!gpu || typeof gpu.requestAdapter !== "function") return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const adapter = await Promise.race([
+      gpu.requestAdapter(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ADAPTER_PROBE_TIMEOUT_MS);
+      }),
+    ]);
+    return Boolean(adapter);
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
@@ -61,24 +103,41 @@ let webgl2Available: boolean | null = null;
 function detectWebgl2Available(): boolean {
   if (webgl2Available !== null) return webgl2Available;
   if (typeof document === "undefined") return false;
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("webgl2");
-  webgl2Available = Boolean(context);
-  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2");
+    webgl2Available = Boolean(context);
+    // Releasing the probe context is best effort and must never change the
+    // availability result.
+    try {
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      // The probe context is released with the page anyway.
+    }
+  } catch {
+    webgl2Available = false;
+  }
   return webgl2Available;
 }
 
-export function getSpatialTierFromEnvironment(): SpatialTier {
-  return getSpatialTier({
-    prefersReducedMotion: detectPrefersReducedMotion(),
-    connection: detectConnection(),
-    webgpuAvailable: detectWebgpuAvailable(),
-    webgl2Available: detectWebgl2Available(),
-  });
-}
-
-export function isSpatialFallbackRequired(): boolean {
-  return getSpatialTierFromEnvironment() === "zero-gpu";
+/**
+ * Resolves the tier with real capability checks. Force-zero conditions are
+ * evaluated before any GPU probe, so the zero-GPU path never creates a
+ * graphics context or downloads Three.js.
+ */
+export async function resolveSpatialTier(): Promise<SpatialTier> {
+  const prefersReducedMotion = detectPrefersReducedMotion();
+  const connection = detectConnection();
+  if (isForcedZeroGpu(prefersReducedMotion, connection)) {
+    return "zero-gpu";
+  }
+  if (await detectWebgpuAdapter()) {
+    return "webgpu";
+  }
+  if (detectWebgl2Available()) {
+    return "webgl2";
+  }
+  return "zero-gpu";
 }
 
 export type GpuSpatialTier = Extract<SpatialTier, "webgpu" | "webgl2">;
