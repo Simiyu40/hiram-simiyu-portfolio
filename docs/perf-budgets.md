@@ -108,10 +108,11 @@ Before Phase 2 sign-off:
   `/_not-found`, `/icon.svg`, `/work`, and 29 `/work/[slug]` routes.
 - Critical-shell measurement on 2026-12-18 used the committed
   `tests/performance.spec.ts` suite against production `npm run start`, gzip, a
-  390×844 viewport, and cold Playwright contexts on all 31 routes.
+  390×844 viewport, and cold Playwright contexts on all 31 routes, including
+  the command palette client island and its SSR command payload.
   Document + CSS + JS transfer sizes from `PerformanceResourceTiming` were
-  152.6–169.5 KB compressed per route (`/` 155.5 KB; `/work` 161.0 KB; detail
-  routes up to 169.5 KB), below the 250 KB budget. See
+  156.5–173.6 KB compressed per route (`/` 160.0 KB; `/work` 164.8 KB; detail
+  routes up to 173.6 KB), below the 250 KB budget. See
   `docs/verification.md`. This is a transfer-size check, not a full 4× CPU
   Web Vitals sign-off.
 - No route requested a Three.js/TSL chunk or 3D asset, and no route made a

@@ -7,9 +7,10 @@ must agree; if they conflict, stop and reconcile before adding behavior.
 ## Current implementation scope
 
 Phase 1 governance, pinned foundation, verified data ingestion, and the minimal
-SSR shell are complete. The approved Phase 2 project-pages increment now adds
-semantic SSR editorial pages and a design-token component system driven only by
-`src/data/contact.ts`, `src/data/portfolio.ts`, and the generated snapshot:
+SSR shell are complete. The approved Phase 2 increments add semantic SSR
+editorial pages, an accessible command palette, and a design-token component
+system driven only by `src/data/contact.ts`, `src/data/portfolio.ts`, and the
+generated snapshot:
 
 - `src/app/layout.tsx` — root metadata, skip link, header/footer, and pre-paint
   stored-theme initialization.
@@ -21,11 +22,15 @@ semantic SSR editorial pages and a design-token component system driven only by
 - `src/app/work/[slug]/page.tsx` — 29 statically generated detail routes (3
   case studies + 26 repositories) with case-study proof status and repository
   records.
+- `src/components/command-palette.tsx` and `src/components/site-header.tsx` —
+  header trigger and `Ctrl`/`Cmd`+`K` dialog with searchable commands derived
+  from verified pages, case studies, repositories, contact channels, and the
+  theme action; focus trapping, Escape close, focus return, and scroll lock.
 - `src/app/not-found.tsx`, `src/app/icon.svg`, `src/app/globals.css` — 404,
-  icon, and theme tokens/layout.
+  icon, and theme/palette tokens and layout.
 
-No command palette, sandbox, GSAP/Lenis enhancement, or Three.js/TSL spatial
-island exists yet. Those remain Phase 2+ items requiring approval.
+No sandbox, GSAP/Lenis enhancement, or Three.js/TSL spatial island exists yet.
+Those remain Phase 2+ items requiring approval.
 
 ## Pinned stack
 
@@ -179,12 +184,13 @@ src/
     breadcrumbs.tsx
     cards.tsx
     case-study-detail.tsx
+    command-palette.tsx  # client island: palette trigger, combobox, modal dialog
     language-breakdown.tsx
     markdown-content.tsx
     repository-detail.tsx
     site-footer.tsx
-    site-header.tsx
-    theme-toggle.tsx      # only client component
+    site-header.tsx      # server component building verified palette commands
+    theme-toggle.tsx     # client island: persisted theme switch
   data/
     contact.ts            # canonical identity/contact + CTA
     portfolio.ts          # typed access to verified snapshot and case studies

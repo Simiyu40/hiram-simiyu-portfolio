@@ -140,7 +140,10 @@ test("application source respects banned API, rendering, and privacy boundaries"
       .filter(({ text }) => /^\s*["']use client["']/m.test(text))
       .map(({ file }) => file)
       .sort(),
-  ).toEqual([path.join("src", "components", "theme-toggle.tsx")]);
+  ).toEqual([
+    path.join("src", "components", "command-palette.tsx"),
+    path.join("src", "components", "theme-toggle.tsx"),
+  ]);
 
   expect(
     files

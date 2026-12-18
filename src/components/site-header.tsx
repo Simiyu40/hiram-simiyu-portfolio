@@ -1,7 +1,62 @@
 import Link from "next/link";
 
-import { githubUrl, identity } from "@/data/contact";
+import { CommandPalette, type CommandPaletteItem } from "@/components/command-palette";
+import { contactChannels, githubUrl, identity } from "@/data/contact";
+import { flagshipCaseStudies, repositoryProjects } from "@/data/portfolio";
+import { ownershipLabel } from "@/lib/presentation";
 import { ThemeToggle } from "@/components/theme-toggle";
+
+const commandPaletteItems: readonly CommandPaletteItem[] = [
+  {
+    id: "page-home",
+    group: "Page",
+    label: "Home",
+    description: "Identity, public evidence snapshot, and contact",
+    href: "/",
+  },
+  {
+    id: "page-work",
+    group: "Page",
+    label: "Work",
+    description: "Case studies and verified repository records",
+    href: "/work",
+  },
+  {
+    id: "page-contact",
+    group: "Page",
+    label: "Contact",
+    description: "Email, phone, WhatsApp, GitHub, and X",
+    href: "/#contact",
+  },
+  ...flagshipCaseStudies.map((study) => ({
+    id: `case-study-${study.slug}`,
+    group: "Case study",
+    label: study.title,
+    description: `${study.proofStatus} · Outcome: ${study.outcomeStatus}`,
+    href: study.caseStudyPath,
+  })),
+  ...repositoryProjects.map((project) => ({
+    id: `repository-${project.slug}`,
+    group: "Repository",
+    label: project.name,
+    description: `${project.category} · ${ownershipLabel(project.isFork)}`,
+    href: project.detailPath,
+  })),
+  ...contactChannels.map((channel) => ({
+    id: `contact-${channel.id}`,
+    group: "Contact",
+    label: `${channel.label}${channel.primary ? " · preferred" : ""}`,
+    description: channel.display,
+    href: channel.href,
+  })),
+  {
+    id: "action-toggle-theme",
+    group: "Action",
+    label: "Toggle color theme",
+    description: "Switch between light and dark themes",
+    action: "toggle-theme",
+  },
+];
 
 export function SiteHeader() {
   return (
@@ -41,6 +96,7 @@ export function SiteHeader() {
           </ul>
         </nav>
 
+        <CommandPalette items={commandPaletteItems} />
         <ThemeToggle />
       </div>
     </header>

@@ -10,7 +10,7 @@
 
 ## Scope and phase discipline
 
-- Phase 1 governance and verified data are complete. The approved Phase 2 project-pages increment is implemented: semantic SSR home, `/work` index, 29 `/work/[slug]` case-study/repository pages, design-token themes, an accessible theme toggle, safe recorded-README rendering, provenance labels, and a committed Playwright/axe verification suite (`npm run test:site`, documented in `docs/verification.md`). No command palette, sandbox, GSAP/Lenis enhancement, 3D hero, or other Phase 2+ item may be added without approval.
+- Phase 1 governance and verified data are complete. The approved Phase 2 project-pages increment is implemented: semantic SSR home, `/work` index, 29 `/work/[slug]` case-study/repository pages, design-token themes, an accessible theme toggle, an accessible command palette sourced from verified data, safe recorded-README rendering, provenance labels, and a committed Playwright/axe verification suite (`npm run test:site`, documented in `docs/verification.md`). No sandbox, GSAP/Lenis enhancement, 3D hero, or other Phase 2+ item may be added without approval.
 - Read `docs/features.md` before working. Do not mark a checkbox complete until its acceptance evidence exists.
 - Implement smaller verifiable increments. Keep the project type-safe and buildable between increments.
 
@@ -49,7 +49,7 @@
 
 - Design for WCAG 2.2 AA and EAA-aligned expectations in both themes.
 - Include semantic landmarks, one logical `h1`, skip link, visible focus indicators, and logical keyboard order.
-- Trap focus only inside modal surfaces such as dialogs and the future command palette; Escape must close and return focus.
+- Trap focus only inside modal surfaces such as the command palette dialog; Escape must close and return focus.
 - Use touch targets of at least `44px` in both dimensions.
 - Preserve screen-reader text-node separation; never concatenate adjacent grid/flex labels without meaningful spacing or accessible naming.
 - Respect `prefers-reduced-motion: reduce`; no essential state change may depend on animation, pointer velocity, or scroll hijacking.

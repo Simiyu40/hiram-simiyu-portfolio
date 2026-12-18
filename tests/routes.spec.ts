@@ -5,7 +5,7 @@ import {
   type WorkEntry,
 } from "../src/data/portfolio";
 import { ownershipLabel, verificationLabel } from "../src/lib/presentation";
-import { BASE_URL, routes } from "./helpers";
+import { BASE_URL, isThreeAssetRequest, routes } from "./helpers";
 
 function expectedDetailFacts(route: string): readonly string[] {
   if (!route.startsWith("/work/")) return [];
@@ -160,9 +160,8 @@ for (const route of routes) {
     expect(consoleErrors).toEqual([]);
     expect(requestFailures).toEqual([]);
     expect(
-      requestUrls.filter((url) =>
-        /three|tsl|webgpu|\.glb|\.gltf|\.hdr|\.exr/i.test(url),
-      ),
+      requestUrls.filter(isThreeAssetRequest),
+      `${route} requested a Three.js/TSL or 3D asset`,
     ).toEqual([]);
     expect(
       requestUrls.filter((url) => {

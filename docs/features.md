@@ -119,17 +119,25 @@ remaining Phase 2+ items stay unchecked until their evidence exists.
   order, 44px controls (including category badge links and inline README
   links), `44rem` measure, tabular numerals, and reduced-motion CSS.
 - [x] **Committed Playwright + axe suites and manual accessibility review** —
-  `playwright.config.ts`, `tests/` (5 spec files, 46 tests), and
+  `playwright.config.ts`, `tests/` (5 spec files, 52 tests), and
   `docs/verification.md` are tracked. `npm run test:site` passed on 2026-12-18
   with all 31 routes covered: semantic SSR/content checks, link/anchor and 404
   checks, 44px interactive controls, dark/light theme persistence and keyboard
   operation, reduced-motion behavior, WCAG AA axe scans in dark and light
-  themes, token contrast checks, critical-shell gzip budget (152.6–169.5 KB),
+  themes, token contrast checks, critical-shell gzip budget (156.5–173.6 KB),
   and source/content integrity. Manual keyboard, Orca 50.2 screen-reader
-  (representative templates), contrast, and reduced-motion checks were
-  recorded in `docs/verification.md`. Raw captures remain gitignored.
-- [ ] Accessible command palette and any modal/dialog surfaces with focus trap,
-  Escape close, and focus return.
+  (representative templates and the command palette), contrast, and
+  reduced-motion checks were recorded in `docs/verification.md`. Raw captures
+  remain gitignored.
+- [x] **Accessible command palette** — the header trigger and `Ctrl`/`Cmd`+`K`
+  open a native modal `<dialog>` with 38 commands derived from verified pages,
+  case studies, repositories, contact channels, and the theme action.
+  Combobox filtering, Arrow/Home/End/Enter keyboard operation, Tab focus trap,
+  Escape/close/backdrop close, focus return to the invoking control, body
+  scroll lock, no-results state, dark/light axe scans, 44px controls, and Orca
+  speech output are verified in `tests/interaction.spec.ts`,
+  `tests/accessibility.spec.ts`, and `docs/verification.md`. No other modal
+  dialog surfaces exist yet.
 - [ ] Isolated lazy spatial hero using `three/webgpu` + `three/tsl` and
   `RenderPipeline`, with WebGPU → WebGL 2 (`forceWebGL: true`) → Zero-GPU
   fallback and full resource disposal.
@@ -137,7 +145,7 @@ remaining Phase 2+ items stay unchecked until their evidence exists.
   under `prefers-reduced-motion: reduce`.
 - [ ] Compressed critical-shell and lazy-tier budget measurements with 4× CPU
   mobile LCP/INP/CLS evidence. (The committed suite measures the critical
-  shell on all 31 routes at 152.6–169.5 KB gzipped; 4× CPU Web Vitals and
+  shell on all 31 routes at 156.5–173.6 KB gzipped; 4× CPU Web Vitals and
   lazy-tier measurement remain pending because no spatial island exists.)
 - [ ] D2i proof assets, permission details, and deployment evidence; only then
   promote from `In Discovery` and publish a case study.

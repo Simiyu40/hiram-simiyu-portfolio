@@ -38,6 +38,65 @@ for (const colorScheme of ["dark", "light"] as const) {
   });
 }
 
+for (const colorScheme of ["dark", "light"] as const) {
+  test.describe(`command palette axe WCAG AA (${colorScheme} system theme)`, () => {
+    test.use({ colorScheme });
+
+    test(`open command palette passes axe WCAG 2.0/2.1/2.2 AA in ${colorScheme} theme`, async ({
+      page,
+    }) => {
+      await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+      await page
+        .getByRole("button", { name: "Open command palette" })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Command palette" }),
+      ).toBeVisible();
+      const result = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(
+        result.violations.map((violation) => ({
+          id: violation.id,
+          impact: violation.impact,
+          targets: violation.nodes.slice(0, 3).map((node) => node.target),
+        })),
+      ).toEqual([]);
+    });
+  });
+}
+
+test("command palette controls meet 44px minimum in both dimensions", async ({
+  page,
+}) => {
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  await page
+    .getByRole("button", { name: "Open command palette" })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Command palette" }),
+  ).toBeVisible();
+
+  const smallTargets = await page.evaluate(() => {
+    const dialog = document.querySelector(".command-palette");
+    if (!dialog) return [{ element: "missing-dialog", width: 0, height: 0 }];
+    const selector = 'button, input, [role="option"]';
+    const bad: Array<{ element: string; width: number; height: number }> = [];
+    for (const element of Array.from(dialog.querySelectorAll(selector))) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      if (rect.width < 44 || rect.height < 44) {
+        bad.push({
+          element: `${element.tagName.toLowerCase()}.${element.className}`,
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+    }
+    return bad;
+  });
+
+  expect(smallTargets).toEqual([]);
+});
+
 test("interactive controls meet 44px minimum in both dimensions on all routes", async ({
   page,
 }) => {

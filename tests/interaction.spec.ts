@@ -142,7 +142,7 @@ test("keyboard tab order keeps visible focus and theme toggle activates with Ent
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   const tabStops: Array<{ element: string; outline: string }> = [];
 
-  for (let index = 0; index < 10; index += 1) {
+  for (let index = 0; index < 12; index += 1) {
     await page.keyboard.press("Tab");
     const stop = await page.evaluate(() => {
       const active = document.activeElement;
@@ -155,7 +155,7 @@ test("keyboard tab order keeps visible focus and theme toggle activates with Ent
     tabStops.push(stop);
   }
 
-  expect(tabStops).toHaveLength(10);
+  expect(tabStops).toHaveLength(12);
   for (const stop of tabStops) {
     expect(stop.element).not.toBe("BODY:");
     expect(stop.outline).toBe("solid 2px");
@@ -169,6 +169,89 @@ test("keyboard tab order keeps visible focus and theme toggle activates with Ent
   );
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute(
+    "aria-label",
+    "Current theme: light. Switch to dark theme.",
+  );
+});
+
+test("command palette opens from its trigger, traps focus, and Escape returns focus", async ({
+  page,
+}) => {
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  const trigger = page.getByRole("button", { name: "Open command palette" });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "Command palette" });
+  await expect(dialog).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const input = page.locator(".palette-input");
+  await expect(input).toBeFocused();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+    "hidden",
+  );
+
+  await page.keyboard.press("Shift+Tab");
+  await expect(
+    page.getByRole("button", { name: "Close command palette" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(input).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+});
+
+test("command palette Ctrl+K filters commands and runs the active result", async ({
+  page,
+}) => {
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  await page.keyboard.press("Control+k");
+
+  const dialog = page.getByRole("dialog", { name: "Command palette" });
+  await expect(dialog).toBeVisible();
+  const input = page.locator(".palette-input");
+  await expect(input).toBeFocused();
+
+  await input.fill("case study");
+  await expect(page.getByRole("option")).toHaveCount(3);
+  const firstActive = await input.getAttribute("aria-activedescendant");
+  await page.keyboard.press("ArrowDown");
+  const secondActive = await input.getAttribute("aria-activedescendant");
+  expect(secondActive).not.toBe(firstActive);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(input).toHaveAttribute("aria-activedescendant", firstActive ?? "");
+
+  await input.fill("no-such-command");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".palette-empty")).toBeVisible();
+
+  await input.fill("afritrade");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("option")).toContainText("AfriTrade OS");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${BASE_URL}/work/afritrade-os`);
+});
+
+test("command palette theme command toggles theme and closes", async ({
+  page,
+}) => {
+  await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  const trigger = page.getByRole("button", { name: "Open command palette" });
+  await trigger.click();
+  const input = page.locator(".palette-input");
+  await input.fill("toggle color theme");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.getByRole("option").click();
+
+  await expect(page.locator(".command-palette")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page.locator(".theme-toggle")).toHaveAttribute(
     "aria-label",
     "Current theme: light. Switch to dark theme.",
   );

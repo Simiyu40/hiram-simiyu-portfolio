@@ -32,17 +32,22 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   320/390/768/1440, no console/network failures, no Three.js/TSL/3D or remote
   requests; internal link and hash-anchor resolution; semantic `404`.
 - `tests/accessibility.spec.ts` — axe WCAG 2.0/2.1/2.2 AA scans across all 31
-  routes in dark and light system themes; 44px × 44px minimum for every
-  rendered interactive control at 390px across all routes; WCAG contrast
-  ratios for documented color-token pairs in both themes.
+  routes in dark and light system themes; open command palette axe scans in
+  both themes; 44px × 44px minimum for every rendered interactive control at
+  390px across all routes and inside the palette dialog; WCAG contrast ratios
+  for documented color-token pairs in both themes.
 - `tests/interaction.spec.ts` — system-theme defaults dark/light, explicit
   toggle persistence and accessible labels, skip-link visibility/focus/main
   transfer, keyboard tab order with visible 2px focus outlines, Enter
-  activation on the theme toggle, reduced-motion computed transitions and
-  native scroll, immediate theme state changes.
+  activation on the theme toggle, command palette trigger and `Ctrl+K`
+  shortcuts, combobox filtering and Arrow/Home/End/Enter navigation, Tab focus
+  trap, Escape close and focus return, scroll lock, pointer activation, theme
+  command, reduced-motion computed transitions and native scroll, immediate
+  theme state changes.
 - `tests/performance.spec.ts` — cold-context critical-shell transfer size
   (document + CSS + JS ≤ 250 KB gzipped) across all 31 routes, gzip encoding
-  assertion, and no Three.js/TSL/3D or remote requests; writes
+  assertion, and no Three.js/TSL/3D or remote requests (matched against request
+  pathnames, not random Next.js RSC prefetch query strings); writes
   `.artifacts/verification/critical-shell.json`.
 - `tests/content-integrity.spec.ts` — snapshot completeness and authenticated
   provenance, modeled counts, ownership, outcome/discovery/private boundaries,
@@ -52,9 +57,9 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
 
 ## Latest reviewed run
 
-2026-12-18 — `npm run test:site` with local Chromium: **46 passed (5.3m), 0
-failed**. Critical-shell transfer across all 31 routes was **152.6–169.5 KB
-gzipped** (`/` 155.5 KB, `/work` 161.0 KB; detail routes up to 169.5 KB), all
+2026-12-18 — `npm run test:site` with local Chromium: **52 passed, 0
+failed**. Critical-shell transfer across all 31 routes was **156.5–173.6 KB
+gzipped** (`/` 160.0 KB, `/work` 164.8 KB; detail routes up to 173.6 KB), all
 served with gzip, with no Three.js/TSL/3D or remote runtime request.
 
 ## Manual and assistive checks
@@ -62,7 +67,11 @@ served with gzip, with no Three.js/TSL/3D or remote runtime request.
 - **Keyboard** — skip link is the first tab stop with a visible 2px focus
   outline; Enter moves focus to `main#main-content`; header, navigation,
   content, and theme toggle follow a logical tab order; Enter toggles the
-  theme and updates the accessible name.
+  theme and updates the accessible name. The command palette trigger is in the
+  header tab order, `Ctrl`/`Cmd`+`K` opens it from the page, focus starts in
+  the search combobox, Arrow keys and Home/End move the active option, Enter
+  runs it, Tab cycles inside the dialog, and Escape returns focus to the
+  invoking control.
 - **Screen reader** — Orca 50.2 with `speech-dispatcher` under isolated
   Xvfb/D-Bus audited representative templates on 2026-12-18:
   - `/` announces the page title, 12 landmarks, 16 headings, and 43 unvisited
@@ -70,6 +79,10 @@ served with gzip, with no Three.js/TSL/3D or remote runtime request.
     list with Work, Contact, GitHub) are named; theme toggle announces
     "Current theme: dark. Switch to light theme." and after Enter "Current
     theme: light. Switch to dark theme."
+  - Command palette opens as "Command palette", exposes the search combobox
+    label/instructions, announces "38 commands available" and the named
+    "Commands" list with 38 items, and Escape returns focus to the previous
+    control.
   - `/work` announces 12 landmarks, 38 headings, 105 unvisited links, and
     heading 1 "Work".
   - `/work/afritrade-os` announces 10 landmarks, 4 headings, and 19 unvisited
@@ -77,10 +90,12 @@ served with gzip, with no Three.js/TSL/3D or remote runtime request.
   - `/work/blockchain-development-resources` announces 15 landmarks, 14
     headings, 5 tables, and 85 unvisited links.
   - Raw speech output stays in ignored
-    `.artifacts/verification/orca-speech.txt`.
+    `.artifacts/verification/orca-speech.txt` and
+    `.artifacts/verification/orca-palette-speech.txt`.
 - **Contrast** — computed CSS token pairs pass WCAG AA in both themes; axe
-  color-contrast scans pass all 31 routes in both themes; rendered dark and
-  light surfaces were visually reviewed.
+  color-contrast scans pass all 31 routes and the open command palette in both
+  themes; rendered dark and light surfaces (including palette screenshots at
+  desktop, 390px, and 320px) were visually reviewed.
 - **Reduced motion** — `prefers-reduced-motion: reduce` yields near-zero
   transition durations and `scroll-behavior: auto`; theme changes complete
   immediately and native scrolling remains usable.
@@ -89,5 +104,6 @@ served with gzip, with no Three.js/TSL/3D or remote runtime request.
 
 - 4× CPU mobile LCP/INP/CLS measurement and lazy-tier payload checks remain
   pending until the isolated spatial hero exists.
-- Command palette/modal focus trap, Escape close, and focus return remain to
-  be verified when that surface is implemented.
+- Any additional modal/dialog surface added later needs its own focus-trap,
+  Escape-close, and focus-return verification; the command palette is the only
+  modal surface currently implemented.

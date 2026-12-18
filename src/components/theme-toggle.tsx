@@ -33,6 +33,21 @@ function getServerSnapshot(): null {
   return null;
 }
 
+function applyTheme(next: Theme) {
+  document.documentElement.setAttribute("data-theme", next);
+  try {
+    window.localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // Storage can be unavailable; the attribute still applies for this page.
+  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function toggleColorTheme() {
+  const next: Theme = currentTheme() === "dark" ? "light" : "dark";
+  applyTheme(next);
+}
+
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme | null>(
     subscribe,
@@ -45,22 +60,11 @@ export function ThemeToggle() {
     ? `Current theme: ${theme}. Switch to ${nextTheme} theme.`
     : "Switch color theme.";
 
-  function toggleTheme() {
-    const next: Theme = currentTheme() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Storage can be unavailable; the attribute still applies for this page.
-    }
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  }
-
   return (
     <button
       aria-label={accessibleLabel}
       className="theme-toggle"
-      onClick={toggleTheme}
+      onClick={toggleColorTheme}
       title={theme ? `Current theme: ${theme}` : "Switch color theme"}
       type="button"
     >

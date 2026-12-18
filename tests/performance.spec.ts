@@ -2,7 +2,7 @@ import fs from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { BASE_URL, routes } from "./helpers";
+import { BASE_URL, isThreeAssetRequest, routes } from "./helpers";
 
 const CRITICAL_SHELL_BUDGET_BYTES = 250 * 1024;
 
@@ -84,9 +84,7 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
     ).toBeLessThanOrEqual(CRITICAL_SHELL_BUDGET_BYTES);
 
     expect(
-      requestUrls.filter((url) =>
-        /three|tsl|webgpu|\.glb|\.gltf|\.hdr|\.exr/i.test(url),
-      ),
+      requestUrls.filter(isThreeAssetRequest),
       `${route} requested a Three.js/TSL or 3D asset`,
     ).toEqual([]);
 

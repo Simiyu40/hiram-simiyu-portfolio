@@ -50,3 +50,17 @@ export function contrastRatio(foreground: string, background: string): number {
   const darker = Math.min(foregroundLuminance, backgroundLuminance);
   return (lighter + 0.05) / (darker + 0.05);
 }
+
+/**
+ * Match only the request pathname, not query strings. Next.js RSC prefetch
+ * hashes can contain arbitrary substrings such as "tsl".
+ */
+export function isThreeAssetRequest(url: string): boolean {
+  try {
+    return /three|tsl|webgpu|\.glb|\.gltf|\.hdr|\.exr/i.test(
+      new URL(url).pathname,
+    );
+  } catch {
+    return false;
+  }
+}
