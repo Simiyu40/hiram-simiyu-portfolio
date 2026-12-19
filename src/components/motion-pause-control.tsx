@@ -22,10 +22,11 @@ function getServerPauseStatus(): PauseStatus {
 }
 
 /**
- * WCAG 2.2.2 pause control. Renders only while motion is active on the home
- * experience (scene or motion layer initialized and not in reduced-motion /
- * zero-GPU mode). Pausing suspends the scene rAF loop, reverts GSAP states,
- * and returns Lenis to native scrolling without unloading libraries.
+ * WCAG 2.2.2 pause control. Renders only while motion is active on an
+ * experience route (`/` scene or motion layer, or the `/welcome` portrait
+ * island) and not in reduced-motion / zero-GPU mode. Pausing suspends the
+ * scene/portrait rAF loop, reverts GSAP states, and returns Lenis to native
+ * scrolling without unloading libraries.
  */
 export function MotionPauseControl() {
   const status = useSyncExternalStore(

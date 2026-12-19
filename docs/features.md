@@ -130,7 +130,8 @@ remaining Phase 2+ items stay unchecked until their evidence exists.
   reduced-motion checks were recorded in `docs/verification.md`. Raw captures
   remain gitignored.
 - [x] **Accessible command palette** — the header trigger and `Ctrl`/`Cmd`+`K`
-  open a native modal `<dialog>` with 38 commands derived from verified pages,
+  open a native modal `<dialog>` with 39 commands derived from verified pages
+  (including Phase 4 `/welcome`),
   case studies, repositories, contact channels, and the theme action.
   Combobox filtering, Arrow/Home/End/Enter keyboard operation, Tab focus trap,
   Escape/close/backdrop close, focus return to the invoking control, body
@@ -245,9 +246,95 @@ executed in gated slices on `phase3-immersive-experience`.
 - [ ] Manual Orca screen-reader pass of the Phase 3 pause/resume announcement
   and manual visual review of live forced-colors / `prefers-contrast` states
   (automated keyboard/ARIA/axe/forced-colors/contrast-preference tests pass).
+
 - [ ] D2i proof assets, permission details, and deployment evidence; only then
   promote from `In Discovery` and publish a case study.
 - [ ] Owner confirmation of any Kipriria contact/currency corrections or
   testimonial permissions before quoting or linking third-party content.
 - [ ] Optional contact workflow (if approved) with privacy review; no secrets
   or private records in client code.
+
+## Phase 4 — "The Atrium"
+
+Approved and implemented per `docs/superpowers/specs/2026-12-19-atrium-design.md`
+and `docs/superpowers/plans/2026-12-19-atrium.md`. Budgets and module
+boundaries are unchanged from Phase 3 except that `/welcome` joins `/` as an
+approved experience route (spatial tier only; the motion island stays
+home-only). `img2threejs`'s textured path (Tripo generator + bpy runtime) was
+unavailable; depth relief from the owner-supplied images implements the
+approved approximation.
+
+- [x] **Maximum-contrast pass** — both themes keep their backgrounds
+      (`#07090D` dark, `#F4EEE2` warm paper) while foreground, muted, accent,
+      border, focus, and action tokens were raised and recorded with computed
+      ratios in `docs/design-tokens.md`; `tests/accessibility.spec.ts` asserts
+      the raised floors (primary text ≥15:1, secondary ≥10:1, muted ≥9:1,
+      accent/focus ≥8:1, borders ≥6:1) and passes in both themes; the scene
+      runtime fallback token hexes were updated to match and live scene
+      recoloring still passes.
+- [x] **`/welcome` identity gate** — static SSR route with verified identity
+      (roles, education, location), category skills, aggregate language
+      evidence derived only from verified snapshot bytes
+      (`languageEvidence*` in `src/data/portfolio.ts`, top 8 shares with
+      repository counts, snapshot timestamp, and methodology note), selected
+      case studies, one `h1`, 44 px "Enter portfolio" CTA to `/`, CSS-only SSR
+      portrait poster, and header/palette entry. The pre-paint redirect script
+      in the root layout `<head>` redirects only `/` once per session;
+      `WelcomePortraitMount` marks the session on `/welcome` mount so direct
+      and client-side arrivals never bounce back; no-JS clients never
+      redirect. Verified in `tests/welcome.spec.ts` (SSR content, no-JS
+      poster, redirect once per session, client-side arrival marking, Enter
+      CTA, reduced-motion poster-only with zero Three/GSAP/Lenis bytes, mobile
+      lazy tier ≤800 KB) and `tests/routes.spec.ts`.
+- [x] **Depth-relief portrait island** — `src/components/spatial/WelcomePortrait.tsx`,
+      `portrait-scene.tsx`, and `portrait-scene-runtime.ts` (only Three/TSL
+      importers, via approved `three/webgpu` + `three/tsl` symbols): decodes the
+      portrait once, bakes a luminance-displaced `PlaneGeometry` relief, shades
+      it with TSL normal-based light, adds `TorusGeometry` halo rings and
+      `PointsNodeMaterial` particles, uses direct `renderer.render` without
+      bloom, caps DPR at 1.5 mobile / 2.0 desktop via the adaptive controller,
+      pauses off-screen/hidden, integrates the shared WCAG 2.2.2 pause control
+      (`data-portrait-paused` state, control announces pause/resume), and
+      disposes all resources; live reduced-motion teardown returns to the
+      poster; DPR caps are recomputed on resize, context loss restores the
+      poster and clears active state, and missing/corrupt portrait art falls
+      back to the poster without marking a session renderer failure.
+      `welcome-portrait-mount.tsx` gates the dynamic import on eligibility +
+      welcome-band proximity. `tests/welcome.spec.ts` verifies lazy render,
+      mobile/desktop DPR caps and resize clamp, model marker, pause/resume,
+      off-screen/hidden suspension, navigation disposal, context-loss fallback,
+      missing-art fallback, and live reduced-motion teardown;
+      `tests/content-integrity.spec.ts` verifies the module boundary and
+      client-module allowlist.
+- [x] **CSS-only layered profile backdrop** — `RouteBackdrop`
+      (`src/components/route-backdrop.tsx`) renders CSS perspective/gradient
+      layers, a contrast scrim, and an accent arc server-side (`aria-hidden`,
+      intentionally static with no ambient loop, so reduced motion needs no
+      override); a tiny idle deferrer flips `data-art-loaded="true"` so the
+      compressed banner WebP is never referenced by critical CSS/HTML and the
+      layers remain CSS-only. Applied to `/work`, `/work/[slug]`, and 404.
+      `tests/welcome.spec.ts` verifies critical CSS contains no banner/portrait
+      URL, deferred banner art loads after idle and stays within the 170 KB
+      budget, zero lazy-tier bytes and zero Three/GSAP/Lenis chunks on those
+      routes, presence/aria-hidden, static animation, and no 320 px horizontal
+      overflow.
+- [x] **Compressed art derivatives** — `public/atrium/portrait-poster.webp`
+      (420×420, 21.6 KB critical poster), `portrait.webp` (1200×1200, 134.1 KB,
+      loaded only by the lazy island), `banner-960.webp` (62.7 KB), and
+      `banner-1920.webp` (158.7 KB, deferred until idle), generated from the
+      owner-supplied `Profile.jpeg` and `profile-Backround.jpeg`; raw originals
+      are neither served nor committed.
+- [x] **Phase 4 final certification run** — full `npm run test:site` passed
+      **106 passed, 0 failed** (32 routes; axe WCAG 2.0/2.1/2.2 AA in dark and
+      light with the route timeout raised to 420 s, 44px controls, keyboard
+      interaction, motion, spatial GPU, performance, routes, welcome, content
+      integrity). Refreshed artifacts: critical shell **≤234.2 KB gzipped**
+      across all 32 routes (home 215.0 KB, `/welcome` 234.2 KB including the
+      critical poster, `/work` 217.3 KB; 250 KB budget); frame-sampled contrast
+      lowest worst-case **12.45:1 dark / 8.75:1 light**; 11 visual snapshots
+      including `welcome-desktop-dark.png` and `welcome-mobile-light.png`
+      under `.artifacts/verification/screenshots/` (reviewed: editorial
+      hierarchy, portrait halo/relief, layered work backdrop, contrast). The
+      4× CPU Web Vitals trace remains environment-limited (see Phase 3 open
+      item); budgets unchanged.
+

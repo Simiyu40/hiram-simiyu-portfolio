@@ -495,8 +495,8 @@ New requirements for Phase 3:
   home lazy tier ≤800 KB mobile / ≤2.5 MB desktop; every other route loads 0
   bytes of lazy tier; zero-GPU/reduced-motion requests 0 Three/GSAP/Lenis
   JS/CSS bytes.
-- 4× CPU LCP ≤2.0 s (LCP element = SSR hero copy text: the `h1` or the
-  `p.hero-lead` paragraph inside `.hero-copy`), INP ≤150 ms, CLS ≤0.05,
+- 4× CPU LCP ≤2.0 s (LCP element = the SSR `p.hero-lead` paragraph inside
+  `.hero-copy`, not `h1`), INP ≤150 ms, CLS ≤0.05,
   frame-interval p95 ≤33 ms, recorded with versions/tooling; no remote runtime
   requests.
 - Accessibility: axe zero violations both themes; keyboard path including

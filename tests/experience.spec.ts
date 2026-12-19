@@ -11,12 +11,14 @@ import {
   contrastRatio,
   forceFastNetwork,
   hexToRgb,
+  markWelcomeSeen,
 } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 
 test.beforeEach(async ({ page }) => {
   await forceFastNetwork(page);
+  await markWelcomeSeen(page);
 });
 
 async function waitForExperienceReady(page: Page): Promise<void> {
@@ -132,7 +134,7 @@ test("manual theme toggle and OS color-scheme changes recolor tokens and the liv
   });
 
   const darkTokens = await readTokens(page, ["--color-accent", "--color-bg"]);
-  expect(darkTokens["--color-accent"]).toBe("#e6b45c");
+  expect(darkTokens["--color-accent"]).toBe("#f4cb7e");
   expect(darkTokens["--color-bg"]).toBe("#07090d");
   const darkScene = await canvasColorStats(page);
   expect(darkScene.nonBlack, "scene renders visible pixels").toBeGreaterThan(0);
@@ -141,7 +143,7 @@ test("manual theme toggle and OS color-scheme changes recolor tokens and the liv
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.waitForTimeout(500);
   const lightTokens = await readTokens(page, ["--color-accent", "--color-bg"]);
-  expect(lightTokens["--color-accent"]).toBe("#7a4a0c");
+  expect(lightTokens["--color-accent"]).toBe("#5e3907");
   expect(lightTokens["--color-bg"]).toBe("#f4eee2");
   const lightScene = await canvasColorStats(page);
   expect(lightScene.nonBlack).toBeGreaterThan(0);
@@ -442,7 +444,7 @@ test("320px reflow, 400% zoom equivalent, and 200% text resize have no clipping 
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 320, height: 640 });
-  const routes = ["/", "/work", "/work/afritrade-os"];
+  const routes = ["/", "/welcome", "/work", "/work/afritrade-os"];
 
   const inspectReflow = async (label: string) => {
     const result = await page.evaluate(() => {
@@ -465,7 +467,11 @@ test("320px reflow, 400% zoom equivalent, and 200% text resize have no clipping 
         }
         const rect = element.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) continue;
-        if (element.closest(".md-table-wrap, .md-pre, .experience-poster")) {
+        if (
+          element.closest(
+            ".md-table-wrap, .md-pre, .experience-poster, .atrium-hero-backdrop, .atrium-portrait-poster, .route-backdrop",
+          )
+        ) {
           continue;
         }
         if (element.classList.contains("skip-link")) continue;
@@ -679,7 +685,7 @@ test("focused targets are never obscured at any scroll position", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  for (const route of ["/", "/work", "/work/afritrade-os"]) {
+  for (const route of ["/", "/welcome", "/work", "/work/afritrade-os"]) {
     await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle" });
     if (route === "/") await waitForExperienceReady(page);
     const result = await page.evaluate(async () => {
@@ -1047,6 +1053,8 @@ test("visual snapshots are captured for desktop/mobile and dark/light review", a
     { name: "home-desktop-light.png", route: "/", width: 1280, height: 900, colorScheme: "light" },
     { name: "home-mobile-dark.png", route: "/", width: 390, height: 844, colorScheme: "dark" },
     { name: "home-mobile-light.png", route: "/", width: 390, height: 844, colorScheme: "light" },
+    { name: "welcome-desktop-dark.png", route: "/welcome", width: 1280, height: 900, colorScheme: "dark" },
+    { name: "welcome-mobile-light.png", route: "/welcome", width: 390, height: 844, colorScheme: "light" },
     { name: "work-desktop-dark.png", route: "/work", width: 1280, height: 900, colorScheme: "dark" },
     { name: "work-mobile-light.png", route: "/work", width: 390, height: 844, colorScheme: "light" },
     { name: "case-desktop-dark.png", route: "/work/afritrade-os", width: 1280, height: 900, colorScheme: "dark" },
@@ -1061,6 +1069,7 @@ test("visual snapshots are captured for desktop/mobile and dark/light review", a
     });
     const page = await context.newPage();
     try {
+      await markWelcomeSeen(context);
       await forceFastNetwork(page);
       await page.goto(`${BASE_URL}${shot.route}`, { waitUntil: "networkidle" });
       if (shot.route === "/") {
@@ -1100,6 +1109,10 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
       className: string;
       text: string;
       inHeroCopy: boolean;
+      visibility: string;
+      opacity: string;
+      transform: string;
+      clipPath: string;
     } | null;
     cls: number;
     inpMs: number;
@@ -1135,6 +1148,7 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
     });
     const page = await context.newPage();
     try {
+      await markWelcomeSeen(context);
       await forceFastNetwork(page);
       await page.addInitScript(() => {
         type Lcp = { startTime: number; size: number };
@@ -1143,6 +1157,10 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
           className: string;
           text: string;
           inHeroCopy: boolean;
+          visibility: string;
+          opacity: string;
+          transform: string;
+          clipPath: string;
         };
         type EventRecord = {
           name: string;
@@ -1170,20 +1188,26 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
                   size: Math.round(paint.size ?? 0),
                 };
                 const element = paint.element ?? null;
-                perf.lcpElement = element
-                  ? {
-                      tag: element.tagName,
-                      className:
-                        typeof element.className === "string"
-                          ? element.className
-                          : "",
-                      text: (element.textContent ?? "")
-                        .trim()
-                        .replace(/\s+/g, " ")
-                        .slice(0, 60),
-                      inHeroCopy: Boolean(element.closest(".hero-copy")),
-                    }
-                  : null;
+                const styles = element ? getComputedStyle(element) : null;
+                perf.lcpElement =
+                  element && styles
+                    ? {
+                        tag: element.tagName,
+                        className:
+                          typeof element.className === "string"
+                            ? element.className
+                            : "",
+                        text: (element.textContent ?? "")
+                          .trim()
+                          .replace(/\s+/g, " ")
+                          .slice(0, 60),
+                        inHeroCopy: Boolean(element.closest(".hero-copy")),
+                        visibility: styles.visibility,
+                        opacity: styles.opacity,
+                        transform: styles.transform,
+                        clipPath: styles.clipPath,
+                      }
+                    : null;
               }
             }
           }).observe({ type: "largest-contentful-paint", buffered: true });
@@ -1301,6 +1325,10 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
                 className: string;
                 text: string;
                 inHeroCopy: boolean;
+                visibility: string;
+                opacity: string;
+                transform: string;
+                clipPath: string;
               } | null;
               cls: number;
               events: Array<{
@@ -1563,17 +1591,24 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
   expect(chosen.dpr).not.toBeNull();
   expect(chosen.dpr ?? 0).toBeGreaterThanOrEqual(1);
   expect(chosen.dpr ?? 0).toBeLessThanOrEqual(1.5);
-  // Acceptance assumed the SSR h1; the measured mobile LCP candidate is the
-  // SSR hero lead paragraph (larger text block). Require exact SSR hero text,
-  // never a canvas/image/poster.
+  // The measured mobile LCP candidate is the SSR hero lead paragraph inside
+  // .hero-copy (the larger text block), not the h1. Require that exact SSR
+  // text in its final state, never a canvas/image/poster.
   expect(chosen.lcpElement).not.toBeNull();
   const lcpElement = chosen.lcpElement;
   const classNameTokens = (lcpElement?.className ?? "").split(/\s+/);
-  const isSsrHeroText =
+  const isSsrHeroLead =
     Boolean(lcpElement?.inHeroCopy) &&
-    (lcpElement?.tag === "H1" ||
-      (lcpElement?.tag === "P" && classNameTokens.includes("hero-lead")));
-  expect(isSsrHeroText).toBe(true);
+    lcpElement?.tag === "P" &&
+    classNameTokens.includes("hero-lead") &&
+    (lcpElement?.text ?? "").length > 0;
+  const isFinalState =
+    lcpElement?.visibility === "visible" &&
+    lcpElement?.opacity === "1" &&
+    lcpElement?.transform === "none" &&
+    lcpElement?.clipPath === "none";
+  expect(isSsrHeroLead).toBe(true);
+  expect(isFinalState).toBe(true);
   expect(chosen.interactions.length).toBeGreaterThan(0);
   expect(chosen.frames.count).toBeGreaterThan(0);
 

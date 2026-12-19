@@ -1,7 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { AXE_TAGS, BASE_URL, contrastRatio, routes } from "./helpers";
+import { AXE_TAGS, BASE_URL, contrastRatio, markWelcomeSeen, routes } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await markWelcomeSeen(page);
+});
 
 for (const colorScheme of ["dark", "light"] as const) {
   test.describe(`axe WCAG AA (${colorScheme} system theme)`, () => {
@@ -10,7 +14,7 @@ for (const colorScheme of ["dark", "light"] as const) {
     test(`all ${routes.length} routes pass axe WCAG 2.0/2.1/2.2 AA in ${colorScheme} theme`, async ({
       page,
     }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(420_000);
       const violations: Array<{
         route: string;
         id: string;
@@ -163,21 +167,26 @@ test("theme token contrast pairs meet WCAG AA in both themes", async ({
   page,
 }) => {
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  // Phase 4 contrast pass: lock in the raised "maximum contrast" floors
+  // documented in docs/design-tokens.md (all above WCAG AA minimums).
   const tokenPairs = [
-    { fg: "--color-text", bg: "--color-bg", min: 4.5, role: "primary text / page" },
-    { fg: "--color-text", bg: "--color-surface", min: 4.5, role: "primary text / surface" },
-    { fg: "--color-text-secondary", bg: "--color-bg", min: 4.5, role: "secondary text / page" },
-    { fg: "--color-text-secondary", bg: "--color-surface", min: 4.5, role: "secondary text / surface" },
-    { fg: "--color-text-muted", bg: "--color-surface", min: 4.5, role: "muted text / surface" },
-    { fg: "--color-accent", bg: "--color-bg", min: 4.5, role: "accent / page" },
-    { fg: "--color-accent", bg: "--color-surface", min: 4.5, role: "accent / surface" },
-    { fg: "--color-accent-ink", bg: "--color-accent", min: 4.5, role: "accent ink / accent" },
-    { fg: "--color-action-ink", bg: "--color-action", min: 4.5, role: "action ink / action" },
-    { fg: "--color-border", bg: "--color-bg", min: 3, role: "border / page" },
-    { fg: "--color-border", bg: "--color-surface", min: 3, role: "border / surface" },
-    { fg: "--color-border", bg: "--color-surface-elevated", min: 3, role: "border / elevated" },
-    { fg: "--color-focus", bg: "--color-bg", min: 3, role: "focus / page" },
-    { fg: "--color-focus", bg: "--color-surface", min: 3, role: "focus / surface" },
+    { fg: "--color-text", bg: "--color-bg", min: 15, role: "primary text / page" },
+    { fg: "--color-text", bg: "--color-surface", min: 15, role: "primary text / surface" },
+    { fg: "--color-text", bg: "--color-surface-elevated", min: 15, role: "primary text / elevated" },
+    { fg: "--color-text-secondary", bg: "--color-bg", min: 10, role: "secondary text / page" },
+    { fg: "--color-text-secondary", bg: "--color-surface", min: 10, role: "secondary text / surface" },
+    { fg: "--color-text-muted", bg: "--color-bg", min: 9, role: "muted text / page" },
+    { fg: "--color-text-muted", bg: "--color-surface", min: 9, role: "muted text / surface" },
+    { fg: "--color-text-muted", bg: "--color-surface-elevated", min: 9, role: "muted text / elevated" },
+    { fg: "--color-accent", bg: "--color-bg", min: 8, role: "accent / page" },
+    { fg: "--color-accent", bg: "--color-surface", min: 8, role: "accent / surface" },
+    { fg: "--color-accent-ink", bg: "--color-accent", min: 9, role: "accent ink / accent" },
+    { fg: "--color-action-ink", bg: "--color-action", min: 12, role: "action ink / action" },
+    { fg: "--color-border", bg: "--color-bg", min: 6, role: "border / page" },
+    { fg: "--color-border", bg: "--color-surface", min: 6, role: "border / surface" },
+    { fg: "--color-border", bg: "--color-surface-elevated", min: 6, role: "border / elevated" },
+    { fg: "--color-focus", bg: "--color-bg", min: 8, role: "focus / page" },
+    { fg: "--color-focus", bg: "--color-surface", min: 8, role: "focus / surface" },
   ] as const;
 
   const tokenNames = Array.from(

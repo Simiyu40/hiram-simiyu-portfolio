@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { CaseStudyDetail } from "@/components/case-study-detail";
 import { RepositoryDetail } from "@/components/repository-detail";
+import { RouteBackdrop } from "@/components/route-backdrop";
 import {
   getWorkEntryBySlug,
   getWorkStaticParams,
@@ -44,7 +45,8 @@ export default async function WorkDetailPage({ params }: WorkDetailPageProps) {
   if (!entry) notFound();
 
   return (
-    <main id="main-content" tabIndex={-1}>
+    <main className="page-shell" id="main-content" tabIndex={-1}>
+      <RouteBackdrop />
       {entry.kind === "repository" ? (
         <RepositoryDetail project={entry.data} />
       ) : (

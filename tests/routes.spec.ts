@@ -5,7 +5,11 @@ import {
   type WorkEntry,
 } from "../src/data/portfolio";
 import { ownershipLabel, verificationLabel } from "../src/lib/presentation";
-import { BASE_URL, isThreeAssetRequest, routes } from "./helpers";
+import { BASE_URL, isThreeAssetRequest, markWelcomeSeen, routes } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await markWelcomeSeen(page);
+});
 
 function expectedDetailFacts(route: string): readonly string[] {
   if (!route.startsWith("/work/")) return [];

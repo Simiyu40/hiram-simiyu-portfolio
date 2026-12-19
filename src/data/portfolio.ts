@@ -231,6 +231,79 @@ export const forkReferenceRepositories = verifiedGithubRepositories.filter(
   (repository) => repository.ownership === "fork-reference",
 );
 
+export interface LanguageEvidence {
+  readonly language: string;
+  readonly bytes: number;
+  readonly share: number;
+  readonly repositoryCount: number;
+}
+
+/**
+ * Aggregates verified per-repository language bytes from the recorded GitHub
+ * snapshot. Unverified breakdowns are excluded rather than treated as empty,
+ * and shares are computed over verified byte totals only.
+ */
+function buildLanguageEvidence(
+  repositories: readonly VerifiedGithubRepository[],
+): readonly LanguageEvidence[] {
+  const totals = new Map<
+    string,
+    { bytes: number; repositories: Set<number> }
+  >();
+  let totalBytes = 0;
+  for (const repository of repositories) {
+    if (repository.languagesStatus !== "verified") continue;
+    for (const [language, bytes] of Object.entries(repository.languages)) {
+      if (!Number.isFinite(bytes) || bytes <= 0) continue;
+      totalBytes += bytes;
+      const entry = totals.get(language) ?? {
+        bytes: 0,
+        repositories: new Set<number>(),
+      };
+      entry.bytes += bytes;
+      entry.repositories.add(repository.id);
+      totals.set(language, entry);
+    }
+  }
+  if (totalBytes === 0) return [];
+  return Array.from(totals.entries())
+    .map(([language, entry]) => ({
+      language,
+      bytes: entry.bytes,
+      share: entry.bytes / totalBytes,
+      repositoryCount: entry.repositories.size,
+    }))
+    .sort((a, b) => b.bytes - a.bytes || a.language.localeCompare(b.language));
+}
+
+export const languageEvidence = buildLanguageEvidence(verifiedGithubRepositories);
+
+export const languageEvidenceByCategory = {
+  "Blockchain & Smart Contracts": buildLanguageEvidence(
+    repositoriesByCategory["Blockchain & Smart Contracts"],
+  ),
+  "Systems & Infrastructure": buildLanguageEvidence(
+    repositoriesByCategory["Systems & Infrastructure"],
+  ),
+  "Web Design & Full-Stack": buildLanguageEvidence(
+    repositoriesByCategory["Web Design & Full-Stack"],
+  ),
+} as const satisfies Record<GithubCategory, readonly LanguageEvidence[]>;
+
+const repositoriesWithVerifiedLanguages = verifiedGithubRepositories.filter(
+  (repository) =>
+    repository.languagesStatus === "verified" &&
+    Object.values(repository.languages).some((bytes) => bytes > 0),
+);
+
+export const languageEvidenceSummary = {
+  repositoriesVerified: verifiedGithubRepositories.filter(
+    (repository) => repository.languagesStatus === "verified",
+  ).length,
+  repositoriesWithLanguages: repositoriesWithVerifiedLanguages.length,
+  totalBytes: languageEvidence.reduce((sum, entry) => sum + entry.bytes, 0),
+} as const;
+
 const readmeByRepository = new Map(
   githubSnapshotData.readmes.map((readme) => [readme.repository, readme]),
 );

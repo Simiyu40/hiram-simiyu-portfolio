@@ -11,6 +11,9 @@ import {
   getWorkStaticParams,
   githubSnapshotData,
   githubSnapshotMeta,
+  languageEvidence,
+  languageEvidenceByCategory,
+  languageEvidenceSummary,
   originalRepositories,
   privateEngagements,
   repositoryProjects,
@@ -68,6 +71,39 @@ test("verified snapshot completeness and modeled counts stay consistent", () => 
   expect(slugs).toHaveLength(
     flagshipCaseStudies.length + repositoryProjects.length,
   );
+});
+
+test("welcome language evidence aggregates only verified snapshot bytes", () => {
+  const verifiedByteTotal = githubSnapshotData.repositories
+    .filter((repository) => repository.languagesStatus === "verified")
+    .flatMap((repository) => Object.values(repository.languages))
+    .filter((bytes) => Number.isFinite(bytes) && bytes > 0)
+    .reduce((sum, bytes) => sum + bytes, 0);
+
+  expect(languageEvidenceSummary.totalBytes).toBe(verifiedByteTotal);
+  expect(
+    languageEvidence.reduce((sum, entry) => sum + entry.bytes, 0),
+  ).toBe(verifiedByteTotal);
+  expect(
+    languageEvidence.reduce((sum, entry) => sum + entry.share, 0),
+  ).toBeCloseTo(1, 6);
+  expect(languageEvidenceSummary.repositoriesVerified).toBe(
+    githubSnapshotData.completeness.languageBreakdownsVerified,
+  );
+  expect(languageEvidenceSummary.repositoriesWithLanguages).toBeLessThanOrEqual(
+    languageEvidenceSummary.repositoriesVerified,
+  );
+  for (let index = 1; index < languageEvidence.length; index += 1) {
+    const previous = languageEvidence[index - 1];
+    const current = languageEvidence[index];
+    expect(previous?.bytes ?? 0).toBeGreaterThanOrEqual(current?.bytes ?? 0);
+  }
+  for (const entries of Object.values(languageEvidenceByCategory)) {
+    expect(entries.length).toBeGreaterThan(0);
+    expect(
+      entries.reduce((sum, entry) => sum + entry.share, 0),
+    ).toBeCloseTo(1, 6);
+  }
 });
 
 test("content integrity boundaries remain enforced in verified data", () => {
@@ -172,10 +208,14 @@ test("application source respects banned API, rendering, and privacy boundaries"
         const allowedMount =
           file === "src/components/experience-scene-mount.tsx" &&
           specifier === "./spatial/SpatialHero";
+        const allowedWelcomeMount =
+          file === "src/components/welcome-portrait-mount.tsx" &&
+          specifier === "./spatial/WelcomePortrait";
         if (
           !file.startsWith(spatialPathPrefix) &&
           !allowedEligibility &&
-          !allowedMount
+          !allowedMount &&
+          !allowedWelcomeMount
         ) {
           spatialImporters.push(`${file}: ${specifier}`);
         }
@@ -296,12 +336,17 @@ test("application source respects banned API, rendering, and privacy boundaries"
     path.join("src", "components", "motion-pause-control.tsx"),
     path.join("src", "components", "motion", "MotionEnhancement.tsx"),
     path.join("src", "components", "motion", "MotionEnhancementMount.tsx"),
+    path.join("src", "components", "route-backdrop.tsx"),
     path.join("src", "components", "spatial", "SpatialHero.tsx"),
     path.join("src", "components", "spatial", "WebGLScene.tsx"),
     path.join("src", "components", "spatial", "WebGPUScene.tsx"),
+    path.join("src", "components", "spatial", "WelcomePortrait.tsx"),
+    path.join("src", "components", "spatial", "portrait-scene-runtime.ts"),
+    path.join("src", "components", "spatial", "portrait-scene.tsx"),
     path.join("src", "components", "spatial", "spatial-scene-runtime.ts"),
     path.join("src", "components", "spatial", "spatial-scene.tsx"),
     path.join("src", "components", "theme-toggle.tsx"),
+    path.join("src", "components", "welcome-portrait-mount.tsx"),
     path.join("src", "lib", "experience-state.ts"),
     path.join("src", "lib", "spatial-eligibility.ts"),
   ]);

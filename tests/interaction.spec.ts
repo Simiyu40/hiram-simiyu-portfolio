@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { BASE_URL } from "./helpers";
+import { BASE_URL, markWelcomeSeen } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await markWelcomeSeen(page);
+});
 
 async function themeSnapshot(page: Page) {
   return page.evaluate(() => {
@@ -32,7 +36,7 @@ test.describe("theme behavior with system dark default", () => {
     expect(initial.attr).toBeNull();
     expect(initial.stored).toBeNull();
     expect(initial.bg).toBe("rgb(7, 9, 13)");
-    expect(initial.color).toBe("rgb(244, 239, 228)");
+    expect(initial.color).toBe("rgb(255, 253, 247)");
     expect(initial.label).toBe("Current theme: dark. Switch to light theme.");
     expect(initial.toggleText).toBe("Dark");
 
@@ -41,7 +45,7 @@ test.describe("theme behavior with system dark default", () => {
     expect(light.attr).toBe("light");
     expect(light.stored).toBe("light");
     expect(light.bg).toBe("rgb(244, 238, 226)");
-    expect(light.color).toBe("rgb(27, 24, 19)");
+    expect(light.color).toBe("rgb(15, 12, 8)");
     expect(light.label).toBe("Current theme: light. Switch to dark theme.");
     expect(light.toggleText).toBe("Light");
 
@@ -75,7 +79,7 @@ test.describe("theme behavior with system light default", () => {
     expect(initial.attr).toBeNull();
     expect(initial.stored).toBeNull();
     expect(initial.bg).toBe("rgb(244, 238, 226)");
-    expect(initial.color).toBe("rgb(27, 24, 19)");
+    expect(initial.color).toBe("rgb(15, 12, 8)");
     expect(initial.label).toBe("Current theme: light. Switch to dark theme.");
     expect(initial.toggleText).toBe("Light");
 

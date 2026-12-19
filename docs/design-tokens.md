@@ -25,7 +25,10 @@ editorial, high-contrast, and readable before decorative.
 ## Color tokens
 
 Both themes must pass WCAG 2.2 AA for their intended role. Ratios below were
-computed against the stated background at token creation time.
+computed against the stated background at token creation time. The Phase 4
+contrast pass (2026-12-19) raised foreground, accent, border, and focus
+contrast while keeping both page backgrounds unchanged; the floors are
+asserted in `tests/accessibility.spec.ts`.
 
 ### Dark theme (default)
 
@@ -34,13 +37,15 @@ computed against the stated background at token creation time.
 | `--color-bg` | `#07090D` | Page background | — |
 | `--color-surface` | `#0F131A` | Cards, panels | — |
 | `--color-surface-elevated` | `#171C26` | Raised panel / overlay | — |
-| `--color-text` | `#F4EFE4` | Primary copy | 17.38:1 on `--color-bg`; 16.23:1 on `--color-surface` |
-| `--color-text-secondary` | `#C7C0B2` | Secondary copy | 11.02:1 on `--color-bg` |
-| `--color-text-muted` | `#B7B0A1` | Meta / helper copy | 8.63:1 on `--color-surface` |
-| `--color-accent` | `#E6B45C` | Links, active emphasis | 10.48:1 on `--color-bg`; 9.79:1 on `--color-surface` |
-| `--color-accent-ink` | `#07090D` | Text on accent fill | 10.48:1 on `--color-accent` |
-| `--color-border` | `#606C82` | Control boundaries, dividers requiring 3:1 | 3.76:1 on `--color-bg`; 3.51:1 on `--color-surface`; 3.22:1 on `--color-surface-elevated` |
-| `--color-focus` | `#E6B45C` | Focus ring | Non-text UI ≥3:1 on all dark surfaces |
+| `--color-text` | `#FFFDF7` | Primary copy | 19.59:1 on `--color-bg`; 18.30:1 on `--color-surface`; 16.78:1 on `--color-surface-elevated` |
+| `--color-text-secondary` | `#E8E2D6` | Secondary copy | 15.45:1 on `--color-bg`; 14.43:1 on `--color-surface` |
+| `--color-text-muted` | `#D6CFC1` | Meta / helper copy | 12.86:1 on `--color-bg`; 12.01:1 on `--color-surface`; 11.02:1 on `--color-surface-elevated` |
+| `--color-accent` | `#F4CB7E` | Links, active emphasis | 12.99:1 on `--color-bg`; 12.13:1 on `--color-surface` |
+| `--color-accent-ink` | `#07090D` | Text on accent fill | 12.99:1 on `--color-accent` |
+| `--color-border` | `#9AA6BC` | Control boundaries, dividers requiring 3:1 | 8.12:1 on `--color-bg`; 7.58:1 on `--color-surface`; 6.95:1 on `--color-surface-elevated` |
+| `--color-focus` | `#F4CB7E` | Focus ring | ≥11:1 on all dark surfaces (12.99 bg / 12.13 surface / 11.13 elevated) |
+| `--color-action` | `#F4CB7E` | Primary button fill | — |
+| `--color-action-ink` | `#07090D` | Text on primary button | 12.99:1 |
 
 Decorative dividers may use lower-contrast translucent ink only when they are
 not required to identify a control, state, or boundary.
@@ -52,14 +57,15 @@ not required to identify a control, state, or boundary.
 | `--color-bg` | `#F4EEE2` | Page background | — |
 | `--color-surface` | `#FBF8F1` | Cards, panels | — |
 | `--color-surface-elevated` | `#FFFFFF` | Raised panel / overlay | — |
-| `--color-text` | `#1B1813` | Primary copy | 15.32:1 on `--color-bg`; 16.68:1 on `--color-surface` |
-| `--color-text-secondary` | `#5B5448` | Secondary / muted copy | 7.05:1 on `--color-surface` |
-| `--color-accent` | `#7A4A0C` | Links, active emphasis | 6.46:1 on `--color-bg`; 7.04:1 on `--color-surface` |
-| `--color-accent-ink` | `#FFF9EE` | Text on accent fill | 7.12:1 on `--color-accent` |
-| `--color-border` | `#756B5A` | Control boundaries, dividers requiring 3:1 | 4.54:1 on `--color-bg`; 4.94:1 on `--color-surface`; 5.24:1 on `#FFFFFF` |
-| `--color-focus` | `#7A4A0C` | Focus ring | Non-text UI ≥3:1 on all light surfaces |
-| `--color-action` | `#1B1813` | Primary button fill | — |
-| `--color-action-ink` | `#FBF8F1` | Text on primary button | 16.68:1 |
+| `--color-text` | `#0F0C08` | Primary copy | 16.88:1 on `--color-bg`; 18.39:1 on `--color-surface`; 19.51:1 on `--color-surface-elevated` |
+| `--color-text-secondary` | `#3A342B` | Secondary copy | 10.65:1 on `--color-bg`; 11.61:1 on `--color-surface` |
+| `--color-text-muted` | `#453E33` | Meta / helper copy | 9.13:1 on `--color-bg`; 9.95:1 on `--color-surface`; 10.55:1 on `--color-surface-elevated` |
+| `--color-accent` | `#5E3907` | Links, active emphasis | 8.80:1 on `--color-bg`; 9.59:1 on `--color-surface` |
+| `--color-accent-ink` | `#FFF9EE` | Text on accent fill | 9.71:1 on `--color-accent` |
+| `--color-border` | `#5F5546` | Control boundaries, dividers requiring 3:1 | 6.32:1 on `--color-bg`; 6.89:1 on `--color-surface`; 7.31:1 on `#FFFFFF` |
+| `--color-focus` | `#5E3907` | Focus ring | ≥8:1 on all light surfaces (8.80 bg / 9.59 surface / 10.17 elevated) |
+| `--color-action` | `#0F0C08` | Primary button fill | — |
+| `--color-action-ink` | `#FBF8F1` | Text on primary button | 18.39:1 |
 
 Status colors (success, warning, danger) must be defined with text labels or
 icons in addition to hue and verified paired against both surface colors
@@ -142,10 +148,12 @@ route and never skip heading levels to achieve a visual size.
   toggling disposes the scene and motion layer to the static poster without
   reload. State changes must remain instant and complete.
 - An in-page keyboard-operable "Pause visual effects" / "Resume visual effects"
-  control (44 px target, state announced) is shown on `/` only when motion is
-  active; it cancels scene rAF, reverts GSAP transforms, switches Lenis to
-  native scrolling, and resets on navigation. GSAP and Lenis are isolated
-  home-only progressive enhancements only.
+  control (44 px target, state announced) is shown when motion is active on the
+  approved experience routes (`/` and the Phase 4 `/welcome` portrait); it
+  cancels scene/portrait rAF, reverts GSAP transforms, switches Lenis to native
+  scrolling, and resets on navigation. GSAP and Lenis are isolated home-only
+  progressive enhancements only. Non-experience routes use static CSS art
+  direction (the layered backdrop has no ambient loop).
 - Native scrolling remains authoritative. Never hijack scroll position, pin
   document height, or require pointer velocity for content access.
 - Animation frame loops must pause when hidden, off-screen, on the private

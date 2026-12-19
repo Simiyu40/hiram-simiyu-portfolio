@@ -30,6 +30,12 @@ const spaceGrotesk = localFont({
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("hiram-theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t)}}catch(e){}})();`;
 
+// First-visit welcome: only `/` redirects, once per session, pre-paint.
+// No-JS clients never execute this; WelcomePortraitMount on `/welcome` marks
+// the session (including client-side arrivals) so "Enter portfolio" and later
+// home visits never bounce back.
+const welcomeInitScript = `(function(){try{if(location.pathname==="/"&&!sessionStorage.getItem("hiram-atrium-seen")){sessionStorage.setItem("hiram-atrium-seen","1");location.replace("/welcome")}}catch(e){}})();`;
+
 export const metadata: Metadata = {
   title: {
     default: `${identity.name} — ${identity.roles[0]}`,
@@ -56,6 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: welcomeInitScript }} />
       </head>
       <body>
         <a className="skip-link" href="#main-content">

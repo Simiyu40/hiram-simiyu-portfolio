@@ -4,6 +4,7 @@ import {
   BASE_URL,
   forceFastNetwork,
   lazyTierUrls,
+  markWelcomeSeen,
   scriptContents,
 } from "./helpers";
 
@@ -16,6 +17,7 @@ test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 
 test.beforeEach(async ({ page }) => {
   await forceFastNetwork(page);
+  await markWelcomeSeen(page);
 });
 
 function trackRequests(page: Page): string[] {

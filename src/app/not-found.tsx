@@ -1,8 +1,11 @@
 import Link from "next/link";
 
+import { RouteBackdrop } from "@/components/route-backdrop";
+
 export default function NotFound() {
   return (
-    <main id="main-content" tabIndex={-1}>
+    <main className="page-shell" id="main-content" tabIndex={-1}>
+      <RouteBackdrop />
       <div className="wrap not-found">
         <p className="eyebrow">404</p>
         <h1 className="page-title">Page not found</h1>

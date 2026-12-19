@@ -4,9 +4,13 @@ import { expect, test } from "@playwright/test";
 
 import {
   BASE_URL,
+  experienceRoutes,
+  isDeferredArtRequest,
+  isLazyArtRequest,
   isThreeAssetRequest,
   lazyTierTransferBytes,
   lazyTierUrls,
+  markWelcomeSeen,
   readResourceSizes,
   routes,
 } from "./helpers";
@@ -43,6 +47,7 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
       viewport: { width: 390, height: 844 },
       colorScheme: "dark",
     });
+    await markWelcomeSeen(context);
     const page = await context.newPage();
     const requestUrls: string[] = [];
     page.on("request", (req) => requestUrls.push(req.url()));
@@ -60,8 +65,34 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
       shell.resources,
     );
     const lazyUrls = await lazyTierUrls(request, requestUrls);
+    // Include initial same-origin image bytes (for example the small
+    // /welcome critical poster) except assets that are lazy by contract: the
+    // island-loaded full portrait art (part of the /welcome lazy tier) and the
+    // deferred decorative banner art (loaded by RouteBackdrop only after the
+    // critical shell is idle). Non-image `other` entries (such as Next.js RSC
+    // prefetch responses) are not part of the initial render payload.
+    const imagePattern = /\.(?:avif|webp|png|jpe?g|gif|svg|ico)$/i;
+    const criticalImageBytes = shell.resources
+      .filter((resource) => {
+        try {
+          const pathname = new URL(resource.url).pathname;
+          return (
+            imagePattern.test(pathname) &&
+            !isLazyArtRequest(resource.url) &&
+            !isDeferredArtRequest(resource.url)
+          );
+        } catch {
+          return false;
+        }
+      })
+      .reduce((sum, resource) => sum + resource.transferSize, 0);
     const criticalBytes =
-      shell.document + shell.css + shell.js + shell.fonts - spatialBytes;
+      shell.document +
+      shell.css +
+      shell.js +
+      shell.fonts +
+      criticalImageBytes -
+      spatialBytes;
 
     measurements.push({
       route,
@@ -78,11 +109,15 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
       },
     });
 
-    if (route !== "/") {
+    if (!experienceRoutes.includes(route)) {
       expect(
         lazyUrls.size,
-        `${route} must load zero bytes of the home-only lazy tier`,
+        `${route} must load zero bytes of the experience lazy tier`,
       ).toBe(0);
+      expect(
+        requestUrls.filter(isLazyArtRequest),
+        `${route} must not request the island-loaded portrait art`,
+      ).toEqual([]);
     }
 
     expect(

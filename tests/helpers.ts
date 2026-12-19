@@ -34,7 +34,31 @@ export const detailRoutes = getWorkStaticParams()
   .map(({ slug }) => `/work/${slug}`)
   .sort();
 
-export const routes = ["/", "/work", ...detailRoutes];
+/** Routes that may load the lazy spatial tier (`/` and Phase 4 `/welcome`). */
+export const experienceRoutes = ["/", "/welcome"];
+
+export const routes = ["/", "/welcome", "/work", ...detailRoutes];
+
+export const WELCOME_SEEN_KEY = "hiram-atrium-seen";
+
+/**
+ * Marks the first-visit welcome as seen before page scripts run, so tests
+ * exercising `/` directly are not redirected to `/welcome`. Tests for the
+ * redirect itself create a fresh context without this init script.
+ */
+export async function markWelcomeSeen(
+  target:
+    | import("@playwright/test").Page
+    | import("@playwright/test").BrowserContext,
+): Promise<void> {
+  await target.addInitScript((key: string) => {
+    try {
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      // Storage may be unavailable; these tests only need the redirect skipped.
+    }
+  }, WELCOME_SEEN_KEY);
+}
 
 export function hexToRgb(hex: string): readonly [number, number, number] {
   const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
@@ -75,6 +99,27 @@ export function contrastRatio(foreground: string, background: string): number {
   const lighter = Math.max(foregroundLuminance, backgroundLuminance);
   const darker = Math.min(foregroundLuminance, backgroundLuminance);
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Island-loaded full portrait art (Phase 4 lazy tier) and deferred decorative
+ * banner art (loaded only after the critical shell is idle) are excluded from
+ * the critical-shell calculation and budgeted separately.
+ */
+export function isLazyArtRequest(url: string): boolean {
+  try {
+    return new URL(url).pathname === "/atrium/portrait.webp";
+  } catch {
+    return false;
+  }
+}
+
+export function isDeferredArtRequest(url: string): boolean {
+  try {
+    return /^\/atrium\/banner-(?:960|1920)\.webp$/.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -166,11 +211,18 @@ export function classifyScriptKinds(text: string): LazyLibrary[] {
  * fails the per-library lazy-app assertion loudly.
  */
 export function isLazyAppScript(text: string): boolean {
-  return (
+  const isHomeScene =
     text.includes("spatial-stage") &&
     text.includes("data-scene-ready") &&
-    text.includes("SpatialHero")
-  );
+    text.includes("SpatialHero");
+  const isWelcomePortraitWrapper =
+    text.includes("spatial-portrait") &&
+    text.includes("data-portrait-ready") &&
+    text.includes("WelcomePortrait");
+  const isWelcomePortraitScene =
+    text.includes("welcome-portrait-relief") &&
+    text.includes("PortraitSceneView");
+  return isHomeScene || isWelcomePortraitWrapper || isWelcomePortraitScene;
 }
 
 export function classifyScript(text: string): ScriptClassification {

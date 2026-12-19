@@ -157,9 +157,9 @@ export async function startSpatialScene({
     return material;
   };
 
-  const accentUniform = uniform(new Color(readCssColor("--color-accent", "#E6B45C")));
-  const borderUniform = uniform(new Color(readCssColor("--color-border", "#606C82")));
-  const mutedUniform = uniform(new Color(readCssColor("--color-text-muted", "#B7B0A1")));
+  const accentUniform = uniform(new Color(readCssColor("--color-accent", "#F4CB7E")));
+  const borderUniform = uniform(new Color(readCssColor("--color-border", "#9AA6BC")));
+  const mutedUniform = uniform(new Color(readCssColor("--color-text-muted", "#D6CFC1")));
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(45, 1, 0.1, 100);
@@ -470,9 +470,9 @@ export async function startSpatialScene({
   let rotationZ = 0;
 
   const applyPalette = () => {
-    accentUniform.value.set(readCssColor("--color-accent", "#E6B45C"));
-    borderUniform.value.set(readCssColor("--color-border", "#606C82"));
-    mutedUniform.value.set(readCssColor("--color-text-muted", "#B7B0A1"));
+    accentUniform.value.set(readCssColor("--color-accent", "#F4CB7E"));
+    borderUniform.value.set(readCssColor("--color-border", "#9AA6BC"));
+    mutedUniform.value.set(readCssColor("--color-text-muted", "#D6CFC1"));
   };
 
   const schedulePaletteUpdate = () => {

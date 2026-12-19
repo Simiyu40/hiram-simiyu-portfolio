@@ -24,8 +24,11 @@ installed Chromium binary:
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chrome npm run test:site
 ```
 
-The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
-`/work`, so newly verified repositories automatically enter route checks.
+The suite derives all 32 routes from `getWorkStaticParams()` plus `/`,
+`/welcome`, and `/work`, so newly verified repositories automatically enter
+route checks. `/` and `/welcome` are the approved experience routes; tests that
+navigate `/` seed the `hiram-atrium-seen` session key before scripts run so the
+first-visit redirect is exercised only by its dedicated tests.
 
 ### Coverage
 
@@ -34,11 +37,13 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   strings, safe anchors, verified detail facts, no horizontal overflow at
   320/390/768/1440, no console/network failures, no Three.js/TSL/3D or remote
   requests; internal link and hash-anchor resolution; semantic `404`.
-- `tests/accessibility.spec.ts` — axe WCAG 2.0/2.1/2.2 AA scans across all 31
-  routes in dark and light system themes; open command palette axe scans in
-  both themes; 44px × 44px minimum for every rendered interactive control at
-  390px across all routes and inside the palette dialog; WCAG contrast ratios
-  for documented color-token pairs in both themes.
+- `tests/accessibility.spec.ts` — axe WCAG 2.0/2.1/2.2 AA scans across all 32
+  routes in dark and light system themes (test timeout 420 s to cover the
+  full route list); open command palette axe scans in both themes; 44px × 44px
+  minimum for every rendered interactive control at 390px across all routes
+  and inside the palette dialog; documented color-token pairs in both themes
+  asserted at the Phase 4 raised floors (primary text ≥15:1, secondary ≥10:1,
+  muted ≥9:1, accent/focus ≥8:1, borders ≥6:1, action ink ≥12:1).
 - `tests/interaction.spec.ts` — system-theme defaults dark/light, explicit
   toggle persistence and accessible labels, skip-link visibility/focus/main
   transfer, keyboard tab order with visible 2px focus outlines, Enter
@@ -103,14 +108,40 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   `.artifacts/verification/screenshots/`), and the 4× CPU mobile Web Vitals +
   rAF trace writing `.artifacts/verification/web-vitals.json`.
 - `tests/performance.spec.ts` — cold-context critical-shell transfer size
-  (document + CSS + JS + same-origin fonts minus content-identified
-  Three/TSL/GSAP/ScrollTrigger/Lenis lazy chunks and manifest-declared lazy
-  app chunks/CSS, ≤ 250 KB gzipped) across all
-  31 routes, gzip/Brotli encoding assertion, non-home zero lazy tier, no
+  (document + CSS + JS + same-origin fonts + initial same-origin image bytes
+  such as the small `/welcome` poster, minus content-identified
+  Three/TSL/GSAP/ScrollTrigger/Lenis lazy chunks, manifest-declared lazy app
+  chunks/CSS, the island-loaded full portrait art, and the deferred decorative
+  banner art; non-image `other` entries such as RSC prefetches are excluded;
+  ≤ 250 KB gzipped) across all 32 routes, gzip/Brotli encoding assertion,
+  non-experience routes loading zero lazy tier (`/` and `/welcome` are the
+  only experience routes) and never requesting the island portrait art, no
   Three.js/TSL/3D or remote requests (matched against request pathnames, not
   random Next.js RSC prefetch query strings); writes
-  `.artifacts/verification/critical-shell.json`. Lazy-tier measurements run in
-  the fresh GPU project.
+  `.artifacts/verification/critical-shell.json`. Lazy-tier measurements for
+  `/` run in the fresh GPU project; `/welcome`'s lazy budget runs in
+  `tests/welcome.spec.ts`.
+- `tests/welcome.spec.ts` (14 tests) — Phase 4 certification: SSR identity /
+  category / language evidence + zero-GPU/no-JS portrait poster (small
+  `portrait-poster.webp` background) and Enter CTA; pre-paint first-visit
+  redirect on `/` once per session and return home via "Enter portfolio";
+  client-side arrival at `/welcome` marks the session so a later reload of `/`
+  does not redirect; no-JS visitors never redirect; lazy depth-relief portrait
+  renders with `data-portrait-ready="true"`, `data-portrait-model="depth-relief"`,
+  DPR within `[1.0, 1.5]` mobile / `[1.0, 2.0]` desktop with mobile clamp after
+  resize, exposes the shared Pause/Resume visual-effects control with
+  `data-portrait-paused`, pauses off-screen and while `document.hidden`
+  (`data-portrait-suspended`), disposes on client navigation, restores the
+  poster and clears active state on post-ready context loss, falls back to the
+  poster on missing portrait art without poisoning the home GPU tier, and
+  tears down live on reduced-motion change; reduced-motion `/welcome` loads 0
+  Three/GSAP/Lenis bytes and no full portrait art; `/welcome` lazy tier
+  (including `portrait.webp`) ≤800 KB; layered backdrop on `/work`,
+  `/work/[slug]`, and 404 has `aria-hidden`, critical CSS free of banner/
+  portrait URLs, deferred banner art ≤170 KB, zero lazy-tier bytes, zero
+  Three/GSAP/Lenis chunks, no animation (normal and reduced motion), and no
+  320 px horizontal overflow; source guard for the portrait island's approved
+  imports and lazy gate.
 - `tests/content-integrity.spec.ts` — snapshot completeness and authenticated
   provenance, modeled counts, ownership, outcome/discovery/private boundaries,
   banned GPU APIs and legacy entry points (Three/TSL confined to
@@ -119,10 +150,13 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   or Lenis CSS import; approved exact Three entry points
   `three/webgpu`, `three/tsl`, `three/addons/tsl/display/BloomNode.js` only;
   shared `src/lib/` framework-free; no hard-coded scene summary counts), exact
-  `use client` allowlist, `/work` and `/work/[slug]` route/detail modules
-  checked to contain no Three/GSAP/Lenis/spatial/motion imports (CSS-only art
-  direction), single sanctioned theme-init inline script, and no student IDs
-  or secrets in source or snapshot.
+  `use client` allowlist (including the Phase 4 welcome mount and portrait
+  island modules), sanctioned spatial mount importers
+  (`experience-scene-mount.tsx` → `SpatialHero`, `welcome-portrait-mount.tsx` →
+  `WelcomePortrait`), `/work` and `/work/[slug]` route/detail modules checked
+  to contain no Three/GSAP/Lenis/spatial/motion imports (CSS-only art
+  direction), layout inline scripts (stored theme + first-visit welcome), and
+  no student IDs or secrets in source or snapshot.
 
 ## Latest reviewed run
 
@@ -169,6 +203,40 @@ Phase 3 certification artifacts:
   `/work/blockchain-development-resources`; visually reviewed for editorial
   hierarchy, ledger header, proof/ownership accents, readable contrast, and
   no clipping.
+
+### Phase 4 "The Atrium" reviewed run
+
+2026-12-19 — `npm run test:site` on `main` with local Chromium:
+**106 passed, 0 failed** (22.4 min; 32 routes; axe route timeout raised to
+420 s solely to cover the longer route list). New coverage: 14 tests in
+`tests/welcome.spec.ts` plus the added language-evidence integrity test and
+the `/welcome` route/axe/reflow/focus/snapshot entries in the shared suites;
+`tests/interaction.spec.ts` token expectations were updated to the Phase 4
+raised palette (`#FFFDF7` dark text, `#0F0C08` light text). Refreshed
+artifacts:
+
+- `.artifacts/verification/critical-shell.json` — critical shell (document +
+  CSS + JS + same-origin fonts + initial same-origin image bytes, excluding
+  only island-loaded full portrait and deferred banner art) **≤234.2 KB
+  gzipped** across all 32 routes: `/` 215.0 KB, `/welcome` 234.2 KB (includes
+  the 420×420 `portrait-poster.webp`), `/work` 217.3 KB; max `/welcome`
+  234.2 KB; all responses gzip.
+- `.artifacts/verification/contrast-frames.json` — refreshed after the
+  contrast pass: lowest worst-case ratios **12.45:1 (dark)** and **8.75:1
+  (light)** across hero and case-study regions over the live scene.
+- `.artifacts/verification/screenshots/` — now 11 snapshots including
+  `welcome-desktop-dark.png` and `welcome-mobile-light.png`; visually reviewed
+  for hierarchy, portrait relief/halo, layered backdrop scrim contrast, and no
+  clipping.
+- `/welcome` lazy tier (Three/TSL chunks + wrapper chunks + `portrait.webp`)
+  verified ≤800 KB mobile in `tests/welcome.spec.ts`; deferred banner art
+  verified ≤170 KB and absent from critical CSS; non-experience routes loaded
+  0 lazy-tier bytes; reduced-motion `/welcome` loaded no Three/GSAP/Lenis
+  bytes and no full portrait.
+- `.artifacts/verification/web-vitals.json` — refreshed by the same run; the
+  trace remains environment-limited (current host contention: LCP 1412 ms,
+  CLS 0.00303, INP 560 ms, frame p95 116.7 ms, `environmentHealthy: false`).
+  The Phase 3 limitation and open dedicated-host sign-off are unchanged.
 
 ## Manual and assistive checks
 
@@ -254,10 +322,10 @@ Phase 3 certification artifacts:
   assumed `h1`; making the single-line `Hiram Simiyu` h1 the largest mobile
   text block would require ~2× the documented display scale and push hero copy
   below the first viewport, so no layout was contorted to game LCP. The test
-  asserts the exact SSR hero text candidate is `H1` or `P.hero-lead` inside
-  `.hero-copy`, never an image/canvas/poster; the spec wording was
-  reconciled with the measured behavior (LCP is SSR hero copy text in its
-  final state) in
+  requires the exact SSR paragraph candidate (`P.hero-lead` inside
+  `.hero-copy`, non-empty text, visible/opacity 1/transform none/clip-path
+  none), never `h1` and never an image/canvas/poster. The spec wording was
+  reconciled with this measured behavior in
   `docs/superpowers/specs/2026-12-19-immersive-experience-design.md`.
 - The command palette shell paints immediately and populates the 38 command
   options and Lenis overlay stop on the next animation frame so the dialog

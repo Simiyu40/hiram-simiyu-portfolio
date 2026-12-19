@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CaseStudyCard, RepositoryCard } from "@/components/cards";
+import { RouteBackdrop } from "@/components/route-backdrop";
 import {
   flagshipCaseStudies,
   githubSnapshotMeta,
@@ -26,7 +27,8 @@ export default function WorkPage() {
     completeness.languageBreakdownsFailed + completeness.readmesFailed;
 
   return (
-    <main id="main-content" tabIndex={-1}>
+    <main className="page-shell" id="main-content" tabIndex={-1}>
+      <RouteBackdrop />
       <div className="wrap page-header work-header">
         <div className="work-header-grid">
           <div className="work-header-main">

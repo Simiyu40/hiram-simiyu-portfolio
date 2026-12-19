@@ -3,10 +3,15 @@ import { expect, test } from "@playwright/test";
 import { experienceSceneSpec } from "../src/data/experience";
 import {
   forceFastNetwork,
+  markWelcomeSeen,
   measureLazyTierTransfer,
   readResourceSizes,
   type LazyTierBreakdown,
 } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await markWelcomeSeen(page);
+});
 
 /**
  * Real GPU-path behaviour. These tests run in a dedicated Playwright project
@@ -484,6 +489,7 @@ test("desktop lazy 3D tier stays within 2.5 MB gzipped", async ({
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   });
+  await markWelcomeSeen(context);
   const page = await context.newPage();
   try {
     const breakdown = await measureLazyTier(page, request);

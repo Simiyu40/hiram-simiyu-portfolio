@@ -22,6 +22,7 @@ import {
   workCounts,
 } from "../src/data/portfolio";
 import { categorySections } from "../src/lib/presentation";
+import { markWelcomeSeen } from "./helpers";
 
 /**
  * Turbopack chunk names are hashed, so Three.js chunks are identified by
@@ -409,6 +410,7 @@ test.describe("reduced motion", () => {
     page,
     request,
   }) => {
+    await markWelcomeSeen(page);
     const requestUrls: string[] = [];
     page.on("request", (req) => requestUrls.push(req.url()));
 

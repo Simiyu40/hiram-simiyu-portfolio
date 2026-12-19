@@ -8,51 +8,79 @@ must agree; if they conflict, stop and reconcile before adding behavior.
 
 Phase 1 governance, pinned foundation, verified data ingestion, the minimal
 SSR shell, semantic SSR editorial pages, the accessible command palette, the
-design-token component system, the approved isolated lazy spatial hero, and the
-approved Phase 3 immersive experience ("The Evidence Lattice") are implemented:
+design-token component system, the approved isolated lazy spatial hero, the
+approved Phase 3 immersive experience ("The Evidence Lattice"), and the
+approved Phase 4 "The Atrium" increment (welcome route, depth-relief portrait
+island, CSS-only non-home backdrop, contrast pass) are implemented:
 
 - `src/app/layout.tsx` — root metadata, self-hosted OFL fonts (`next/font/local`),
-  skip link, header/footer, and pre-paint stored-theme initialization.
+  skip link, header/footer, pre-paint stored-theme initialization, and the
+  pre-paint first-visit welcome script (only `/` redirects once per session;
+  `/welcome` marks the session; no-JS clients never redirect).
 - `src/app/page.tsx` — identity home inside the experience band: full-viewport
   hero with server-rendered evidence poster, primary `/work` CTA, verified
   snapshot facts, selected case studies, featured original repositories,
   repository category counts, server-rendered chapter data attributes, the
   lazy spatial island and lazy motion island mounts, then private-deployment
   disclosure and contact channels outside the band.
-- `src/app/work/page.tsx` — `/work` index of 3 case-study records and all 26
-  public repositories grouped by reviewed category, CSS-only art direction.
-- `src/app/work/[slug]/page.tsx` — 29 statically generated detail routes (3
-  case studies + 26 repositories) with case-study proof status and repository
-  records, CSS-only title/progress art direction.
+- `src/app/welcome/page.tsx` — Phase 4 `/welcome` identity gate: SSR semantic
+  intro (roles, education, location, verified snapshot counts, category
+  skills, aggregate verified language evidence, selected case studies),
+  CSS-only SSR portrait poster, thin client mount gate for the depth-relief
+  portrait island, "Enter portfolio" CTA to `/`, and navigation/palette entry.
+- `src/app/work/page.tsx`, `src/app/work/[slug]/page.tsx`,
+  `src/app/not-found.tsx` — `/work` index, 29 statically generated detail
+  routes, and 404 with CSS-only art direction plus the Phase 4 layered
+  `RouteBackdrop` (decorative, `aria-hidden`, zero lazy-tier bytes; CSS layers
+  render immediately, the compressed banner art loads via an idle deferrer
+  after the critical shell, and the backdrop is static in normal/reduced
+  motion).
 - `src/components/command-palette.tsx` and `src/components/site-header.tsx` —
   header trigger and `Ctrl`/`Cmd`+`K` dialog with searchable commands derived
-  from verified pages, case studies, repositories, contact channels, and the
-  theme action; focus trapping, Escape close, focus return, scroll lock, and
-  `overlayOpen` coordination with Lenis; the dialog shell paints immediately
-  and populates the command list/overlay stop on the next animation frame so
-  opening does not block the interaction frame. Header hosts the home-only
-  pause control (`motion-pause-control.tsx`).
-- `src/components/experience-band.tsx`, `src/components/experience-poster.tsx` —
-  server-rendered experience band structure, chapter data attributes, and the
-  zero-GPU/no-JS poster (outside the client island).
-- `src/components/spatial/**` — the only Three.js/TSL island: tier hook,
-  lazy scene imports, WebGPU and forced-WebGL 2 scenes over one shared runtime,
-  data-bound semantic lattice from `experience-scene-spec.ts`, optional
-  `BloomNode` post with no-bloom retry, adaptive DPR, zero-GPU poster fallback,
-  and full disposal including post nodes.
+  from verified pages (including `/welcome`), case studies, repositories,
+  contact channels, and the theme action; focus trapping, Escape close, focus
+  return, scroll lock, and `overlayOpen` coordination with Lenis; the dialog
+  shell paints immediately and populates the command list/overlay stop on the
+  next animation frame so opening does not block the interaction frame. Header
+  hosts the experience pause control (`motion-pause-control.tsx`), shown when
+  motion is active on `/` or `/welcome`.
+- `src/components/experience-band.tsx`, `src/components/experience-poster.tsx`,
+  `src/components/atrium-poster.tsx` — server-rendered experience band
+  structure, chapter data attributes, the zero-GPU/no-JS home poster, and the
+  zero-GPU/no-JS `/welcome` portrait poster (outside any client island).
+- `src/components/route-backdrop.tsx` — layered non-home backdrop: CSS
+  perspective/gradient layers and scrim (static in normal and reduced motion)
+  with a small client idle deferrer that applies the compressed banner art
+  after the critical shell; no Three/GSAP/Lenis.
+- `src/components/spatial/**` — the only Three.js/TSL island: tier hooks, lazy
+  scene imports, WebGPU and forced-WebGL 2 scenes over the shared Evidence
+  Lattice runtime, data-bound semantic lattice from `experience-scene-spec.ts`,
+  optional `BloomNode` post with no-bloom retry, the `/welcome` depth-relief
+  portrait runtime (`portrait-scene-runtime.ts`: luminance-displaced plane,
+  TSL normal-shaped lighting, halo rings, particles, adaptive DPR, pause and
+  full disposal), adaptive DPR, zero-GPU poster fallback, and full disposal.
 - `src/components/motion/**` — the only GSAP/Lenis island (home only): chapter/
   progress/reveal choreography without pinning, progressive Lenis integration
   with `[data-lenis-prevent]`, overlay pause, live reduced-motion teardown, and
-  cleanup.
+  cleanup. `/welcome` never loads it; the shared `motion-pause-control.tsx`
+  controls both the home motion/GPU experience and the `/welcome` portrait via
+  `experience-state` (`motionEnabled`/`userPaused`).
 - `src/app/not-found.tsx`, `src/app/icon.svg`, `src/app/globals.css` — 404,
-  icon, OFL font declarations, theme/palette/experience/layout rules, and
-  hand-authored Lenis class rules.
+  icon, OFL font declarations, theme/palette/experience/welcome/backdrop/layout
+  rules, and hand-authored Lenis class rules.
 - `src/lib/spatial-eligibility.ts`, `src/lib/experience-state.ts`,
   `src/lib/experience-scene-spec.ts`, `src/lib/adaptive-pixel-ratio.ts` —
   client-only tier resolver, framework-free client state store, pure scene spec
   builder, and pure adaptive DPR controller (none import Three/GSAP/Lenis).
+- `public/atrium/` — owner-supplied profile art derivatives (`portrait.webp`
+  1200×1200, `banner-960.webp`, `banner-1920.webp`); raw originals are not
+  served or committed.
+- `src/data/portfolio.ts` — adds `languageEvidence`,
+  `languageEvidenceByCategory`, and `languageEvidenceSummary`, derived only
+  from verified per-repository language bytes in the recorded snapshot.
 
-No sandbox, backend, CMS, or unapproved Phase 3+ item exists yet.
+No sandbox, backend, CMS, or unapproved Phase 3+/4+ item exists yet. Phase 4
+is implemented on `main` per `docs/superpowers/specs/2026-12-19-atrium-design.md`.
 
 ## Pinned stack
 
@@ -117,10 +145,38 @@ import {
   MeshBasicNodeMaterial,
   MeshPhysicalNodeMaterial,
   InstancedMesh,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  LinearFilter,
+  Mesh,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Points,
+  PointsNodeMaterial,
+  Scene,
+  SRGBColorSpace,
+  TorusGeometry,
+  UnsignedByteType,
 } from "three/webgpu";
-import { Fn, color, float, vec2, vec3, vec4, uniform, texture, uv, mix, smoothstep, pass, time, sin } from "three/tsl";
+import { Fn, color, float, vec2, vec3, vec4, uniform, texture, uv, mix, smoothstep, pass, time, sin, max, normalLocal } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 ```
+
+The Phase 4 `/welcome` depth-relief portrait runtime
+(`src/components/spatial/portrait-scene-runtime.ts`) uses
+`WebGPURenderer` + `MeshBasicNodeMaterial`/`PointsNodeMaterial`/`CanvasTexture`
++ TSL `texture`/`normalLocal`/`max`/`mix` and renders with the verified direct
+`renderer.render(scene, camera)` path after `await renderer.init()` (no
+`RenderPipeline` or bloom). Its geometry is a `PlaneGeometry` whose vertex Z is
+displaced once on the CPU from a decoded luminance grid of the portrait image;
+TSL shapes the color with a fixed light direction dotted against
+`normalLocal`. `TorusGeometry` halo rings and `PointsNodeMaterial` particles
+complete the composition. All symbols were checked as runtime exports of the
+installed `three@0.187.0` and render through the WebGL 2 backend in
+`tests/welcome.spec.ts`.
 
 The motion layer (`src/components/motion/**` only) imports `gsap`,
 `gsap/ScrollTrigger`, and `lenis`. It does not import `lenis/dist/lenis.css`;
@@ -212,22 +268,31 @@ exports total. `@types/three/build/three.webgpu.d.ts` re-exports
 
 1. All meaningful content is semantic SSR HTML; the server-rendered poster is
    outside the client island and visible without JS.
-2. The home route has two lazy isolated client islands (GPU scene and motion)
-   dynamically imported only after the shell and only when unified runtime
-   eligibility passes; non-home routes never request either lazy tier.
+2. The approved experience-route family is `/` and `/welcome`. `/` has two lazy
+   isolated client islands (GPU scene and motion); `/welcome` has one lazy
+   depth-relief portrait island and never loads the GSAP/Lenis motion island.
+   Both are dynamically imported only after the shell and only when the unified
+   runtime eligibility check passes. All other routes (`/work`,
+   `/work/[slug]`, 404) never request any lazy tier and use CSS-only art
+   direction (including the Phase 4 `RouteBackdrop`).
 3. Renderer selection: prefer WebGPU (`WebGPURenderer`), fall back to WebGL 2
    with `forceWebGL: true` (retrying once without bloom on post-processing
-   failure), and fall back to a zero-GPU SVG/CSS poster with **no Three.js,
-   GSAP, or Lenis JS/CSS download** when reduced motion, Save-Data, slow
-   network, blocked context, renderer failure, or non-home route requires it.
+   failure on `/`), and fall back to a zero-GPU SVG/CSS poster with **no
+   Three.js, GSAP, or Lenis JS/CSS download** when reduced motion, Save-Data,
+   slow network, blocked context, renderer failure, or a non-experience route
+   requires it.
 4. DPR caps ≤1.5 mobile / ≤2.0 desktop with a pure adaptive controller never
    going below 1.0; pause off-screen, while hidden, on private chapter, and
-   on user pause; dispose all GPU resources (including `BloomNode`),
-   observers, frame handles, and listeners on unmount.
-5. `src/lib/experience-state.ts` is the only bridge between the motion and
-   GPU islands; script and editorial shells reference only thin client mount
-   wrappers that dynamically import the islands, never static Three/GSAP/Lenis
-   imports.
+   on user pause; dispose all GPU resources (including `BloomNode` and the
+   portrait `CanvasTexture`), observers, frame handles, and listeners on
+   unmount.
+5. `src/lib/experience-state.ts` coordinates the home motion/GPU islands and
+   the shared WCAG 2.2.2 pause state (`motionEnabled`/`userPaused`) that also
+   suspends the `/welcome` portrait island; the portrait never reads home
+   chapter/pointer state. Script and editorial shells reference only thin
+   client mount wrappers (`experience-scene-mount.tsx`,
+   `welcome-portrait-mount.tsx`) that dynamically import the islands, never
+   static Three/GSAP/Lenis imports.
 6. Budgets and measurement protocol live in `docs/perf-budgets.md`.
 
 ## Module boundaries and current structure
@@ -242,10 +307,13 @@ src/
     layout.tsx
     not-found.tsx
     page.tsx
+    welcome/
+      page.tsx
     work/
       page.tsx
       [slug]/page.tsx
   components/
+    atrium-poster.tsx    # server-rendered /welcome zero-GPU/no-JS portrait poster
     breadcrumbs.tsx
     cards.tsx
     case-study-detail.tsx
@@ -257,15 +325,20 @@ src/
     language-breakdown.tsx
     markdown-content.tsx
     repository-detail.tsx
+    route-backdrop.tsx   # layered non-home backdrop (CSS layers + idle art deferrer)
     site-footer.tsx
     site-header.tsx      # server component building verified palette commands
     theme-toggle.tsx     # client island: persisted theme switch
+    welcome-portrait-mount.tsx # thin client gate: session marker + portrait island
     spatial/             # only modules allowed to import three/webgpu, three/tsl, addons
       spatial-scene-runtime.ts # shared WebGPU/WebGL2 semantic lattice, loop control, disposal
       spatial-scene.tsx        # shared client scene wrapper for both tiers
       SpatialHero.tsx          # scene tier state, lazy scene import, gate before Three import
       WebGLScene.tsx           # forced-WebGL 2 scene (forceWebGL: true)
       WebGPUScene.tsx          # preferred WebGPU scene
+      WelcomePortrait.tsx      # /welcome portrait tier state + fallback chain
+      portrait-scene.tsx       # shared client wrapper for both portrait tiers
+      portrait-scene-runtime.ts # depth-relief portrait runtime, loop control, disposal
     motion/              # only modules allowed to import gsap, gsap/*, lenis, lenis/*
       MotionEnhancement.tsx      # home-only GSAP/ScrollTrigger + Lenis controller
       MotionEnhancementMount.tsx # thin client gate: tier + band proximity + dynamic import
@@ -281,6 +354,12 @@ src/
     format.ts
     presentation.ts
     spatial-eligibility.ts # "use client" tier decision + GPU chain
+public/
+  atrium/
+    portrait-poster.webp  # 420×420 critical poster derivative (~21.6 KB)
+    portrait.webp         # 1200×1200 lazy island portrait derivative
+    banner-960.webp       # mobile banner derivative (deferred until idle)
+    banner-1920.webp      # desktop banner derivative (deferred until idle)
 scripts/
   sync-portfolio-data.mjs # npm run audit:github
   audit-live-sites.mjs    # npm run audit:sites
@@ -295,6 +374,7 @@ tests/
   spatial-gpu.spec.ts
   motion.spec.ts         # Phase 3 home-only motion, pause, Lenis/palette, no-JS checks
   experience.spec.ts     # Phase 3 certification: theme, pause, reflow, contrast, snapshots, Web Vitals trace
+  welcome.spec.ts        # Phase 4 /welcome, redirect, portrait, backdrop, budget checks
 playwright.config.ts      # committed npm run test:site suite; launch flags prefer
                           # host GPU when present and fall back to SwiftShader
 docs/
@@ -309,12 +389,13 @@ docs/
     plans/
 ```
 
-Reserved Phase 3 slice 4+ boundaries (not yet implemented):
+Reserved boundaries (not yet implemented):
 
 - `src/content/**` — optional long-form case-study prose modules, still sourced
   from `src/data/portfolio.ts` facts.
-- No additional GPU scene or GSAP/Lenis import outside the home experience
-  band without a new approved spec.
+- No additional GPU scene, welcome-style experience route, or GSAP/Lenis import
+  outside the approved experience routes (`/` band and `/welcome` portrait)
+  without a new approved spec.
 
 ## Data sources and workflows
 

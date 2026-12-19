@@ -9,6 +9,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 const commandPaletteItems: readonly CommandPaletteItem[] = [
   {
+    id: "page-welcome",
+    group: "Page",
+    label: "Welcome",
+    description: "The Atrium: 3D identity welcome, skills, and languages",
+    href: "/welcome",
+  },
+  {
     id: "page-home",
     group: "Page",
     label: "Home",
@@ -72,6 +79,11 @@ export function SiteHeader() {
 
         <nav aria-label="Primary" className="primary-nav">
           <ul className="nav-list">
+            <li>
+              <Link className="nav-link" href="/welcome">
+                Welcome
+              </Link>
+            </li>
             <li>
               <Link className="nav-link" href="/work">
                 Work
