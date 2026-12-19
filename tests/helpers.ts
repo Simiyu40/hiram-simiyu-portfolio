@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { getWorkStaticParams } from "../src/data/portfolio";
 
 export const BASE_URL = "http://127.0.0.1:4173";
@@ -116,9 +119,15 @@ export async function scriptContents(
   return scripts;
 }
 
-export type ScriptClassification = "three" | "gsap" | "lenis" | "application";
+export type LazyLibrary = "three" | "gsap" | "lenis";
+export type ScriptClassification = LazyLibrary | "lazy-app" | "application";
 
-export function classifyScript(text: string): ScriptClassification {
+/**
+ * Content signatures for the home-only lazy libraries. Multiple signatures
+ * can match one bundled chunk (for example GSAP + Lenis + motion app code).
+ */
+export function classifyScriptKinds(text: string): LazyLibrary[] {
+  const kinds: LazyLibrary[] = [];
   if (
     text.includes("WebGPURenderer") ||
     text.includes("RenderPipeline") ||
@@ -131,31 +140,88 @@ export function classifyScript(text: string): ScriptClassification {
     text.includes("OctahedronGeometry") ||
     text.includes("TorusKnotGeometry")
   ) {
-    return "three";
+    kinds.push("three");
   }
   if (
     text.includes("ScrollTrigger") ||
     (text.includes("gsap") && text.includes("lagSmoothing")) ||
     text.includes("gsap.ticker")
   ) {
-    return "gsap";
+    kinds.push("gsap");
   }
   if (
     text.includes("virtual-scroll") ||
     text.includes("lenis-smooth") ||
     text.includes("lenis-stopped")
   ) {
-    return "lenis";
+    kinds.push("lenis");
   }
-  return "application";
+  return kinds;
+}
+
+/**
+ * Home-only lazy app wrapper chunks (for example the gated SpatialHero
+ * wrapper) carry no library signature but contain unique app markers. They
+ * are counted in the lazy tier, never the critical shell, and a lost marker
+ * fails the per-library lazy-app assertion loudly.
+ */
+export function isLazyAppScript(text: string): boolean {
+  return (
+    text.includes("spatial-stage") &&
+    text.includes("data-scene-ready") &&
+    text.includes("SpatialHero")
+  );
+}
+
+export function classifyScript(text: string): ScriptClassification {
+  return classifyScriptKinds(text)[0] ?? (isLazyAppScript(text) ? "lazy-app" : "application");
 }
 
 export function isSpatialScript(text: string): boolean {
-  return classifyScript(text) === "three";
+  return classifyScriptKinds(text).includes("three");
 }
 
 export function isLazyTierScript(text: string): boolean {
-  return classifyScript(text) !== "application";
+  return classifyScriptKinds(text).length > 0 || isLazyAppScript(text);
+}
+
+/**
+ * Next declares dynamically imported app chunks per route in this manifest
+ * (for example the lazy SpatialHero wrapper, which has no library signature).
+ * Reading it keeps app-only lazy code inside the lazy-tier budget instead of
+ * silently counting it as critical shell, and fails loudly if the production
+ * build output is missing.
+ */
+let declaredLazyChunks: Set<string> | null = null;
+
+function readDeclaredLazyChunks(): Set<string> {
+  if (declaredLazyChunks) return declaredLazyChunks;
+  const manifestPath = ".next/server/app/page/react-loadable-manifest.json";
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(
+      `Missing ${manifestPath}; run npm run build before lazy-tier classification`,
+    );
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as Record<
+    string,
+    { files?: string[] }
+  >;
+  const names = new Set<string>();
+  for (const entry of Object.values(manifest)) {
+    for (const file of entry.files ?? []) {
+      names.add(path.basename(file));
+    }
+  }
+  declaredLazyChunks = names;
+  return names;
+}
+
+function requestBasename(url: string): string | null {
+  try {
+    return new URL(url).pathname.split("/").pop() || null;
+  } catch {
+    return null;
+  }
 }
 
 export async function lazyTierUrls(
@@ -163,11 +229,18 @@ export async function lazyTierUrls(
   requestUrls: readonly string[],
 ): Promise<Set<string>> {
   const scripts = await scriptContents(request, requestUrls);
-  return new Set(
-    Array.from(scripts.entries())
-      .filter(([, text]) => isLazyTierScript(text))
-      .map(([url]) => url),
-  );
+  const declared = readDeclaredLazyChunks();
+  const urls = new Set<string>();
+  for (const url of new Set(requestUrls)) {
+    const basename = requestBasename(url);
+    if (basename && declared.has(basename)) {
+      urls.add(url);
+      continue;
+    }
+    const text = scripts.get(url);
+    if (text && isLazyTierScript(text)) urls.add(url);
+  }
+  return urls;
 }
 
 export interface ResourceSize {
@@ -175,15 +248,71 @@ export interface ResourceSize {
   readonly transferSize: number;
 }
 
+export interface LazyTierBreakdown {
+  readonly totalBytes: number;
+  readonly threeBytes: number;
+  readonly motionBytes: number;
+  readonly gsapBytes: number;
+  readonly lenisBytes: number;
+  readonly lazyAppBytes: number;
+  readonly urls: string[];
+}
+
+/**
+ * Measures every home-only lazy asset (Three/TSL, GSAP/ScrollTrigger, Lenis,
+ * and manifest-declared lazy app chunks/CSS) by content and manifest, and
+ * returns per-library totals so tests fail loudly if a library signature or
+ * app chunk disappears.
+ */
+export async function measureLazyTierTransfer(
+  request: import("@playwright/test").APIRequestContext,
+  requestUrls: readonly string[],
+  resources: readonly ResourceSize[],
+): Promise<LazyTierBreakdown> {
+  const scripts = await scriptContents(request, requestUrls);
+  const declared = readDeclaredLazyChunks();
+  const sizes = new Map(resources.map((resource) => [resource.url, resource.transferSize]));
+  let totalBytes = 0;
+  let threeBytes = 0;
+  let motionBytes = 0;
+  let gsapBytes = 0;
+  let lenisBytes = 0;
+  let lazyAppBytes = 0;
+  const urls: string[] = [];
+  for (const url of new Set(requestUrls)) {
+    const basename = requestBasename(url);
+    const text = scripts.get(url);
+    const kinds = text ? classifyScriptKinds(text) : [];
+    const isDeclared = Boolean(basename && declared.has(basename));
+    const isLazyApp = text ? isLazyAppScript(text) : false;
+    if (!isDeclared && kinds.length === 0 && !isLazyApp) continue;
+    const size = sizes.get(url) ?? 0;
+    urls.push(url);
+    totalBytes += size;
+    if (kinds.includes("three")) threeBytes += size;
+    if (kinds.includes("gsap")) gsapBytes += size;
+    if (kinds.includes("lenis")) lenisBytes += size;
+    if (kinds.includes("gsap") || kinds.includes("lenis")) motionBytes += size;
+    if (kinds.length === 0) lazyAppBytes += size;
+  }
+  return {
+    totalBytes,
+    threeBytes,
+    motionBytes,
+    gsapBytes,
+    lenisBytes,
+    lazyAppBytes,
+    urls,
+  };
+}
+
 export async function spatialTransferBytes(
   request: import("@playwright/test").APIRequestContext,
   requestUrls: readonly string[],
   resources: readonly ResourceSize[],
 ): Promise<number> {
-  const spatialUrls = await lazyTierUrls(request, requestUrls);
-  return resources
-    .filter((resource) => spatialUrls.has(resource.url))
-    .reduce((sum, resource) => sum + resource.transferSize, 0);
+  const breakdown = await measureLazyTierTransfer(request, requestUrls, resources);
+  return breakdown.totalBytes;
 }
 
 export const lazyTierTransferBytes = spatialTransferBytes;

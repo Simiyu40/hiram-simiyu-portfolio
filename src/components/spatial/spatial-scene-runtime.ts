@@ -1,8 +1,8 @@
+"use client";
+
 import {
-  AmbientLight,
   BufferGeometry,
   Color,
-  DirectionalLight,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
@@ -11,7 +11,6 @@ import {
   LineSegments,
   Mesh,
   MeshBasicNodeMaterial,
-  MeshStandardNodeMaterial,
   Object3D,
   OctahedronGeometry,
   PerspectiveCamera,
@@ -21,7 +20,8 @@ import {
   Scene,
   SphereGeometry,
   TetrahedronGeometry,
-  TorusGeometry,
+  UnsignedByteType,
+  Vector3,
   WebGPURenderer,
 } from "three/webgpu";
 import { min, mix, pass, positionLocal, sin, time, uniform, vec4 } from "three/tsl";
@@ -50,6 +50,9 @@ const BLOOM_STRENGTH = 0.22;
 const BLOOM_RADIUS = 0.35;
 const BLOOM_THRESHOLD = 0.55;
 const OUTPUT_CEILING = 0.92;
+const CLUSTER_RING_RADIUS = 0.44;
+
+let activeRuntimeId = 0;
 
 export interface SpatialSceneOptions {
   readonly container: HTMLElement;
@@ -94,12 +97,16 @@ function detectBackend(renderer: WebGPURenderer): SpatialBackend {
   return backend.isWebGPUBackend === true ? "webgpu" : "webgl2";
 }
 
-function forceBloomFailureRequested(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    (window as unknown as { __hiramForceBloomFailure?: boolean })
-      .__hiramForceBloomFailure === true
-  );
+type ForcedBloomFailure = "construct" | "render" | null;
+
+function forceBloomFailureRequested(): ForcedBloomFailure {
+  if (typeof window === "undefined") return null;
+  const flag = (
+    window as unknown as { __hiramForceBloomFailure?: boolean | string }
+  ).__hiramForceBloomFailure;
+  if (flag === "construct") return "construct";
+  if (flag === true) return "render";
+  return null;
 }
 
 function seededRandom(seed: number): () => number {
@@ -112,7 +119,6 @@ function seededRandom(seed: number): () => number {
 
 type TrackedMaterial =
   | MeshBasicNodeMaterial
-  | MeshStandardNodeMaterial
   | LineBasicNodeMaterial
   | PointsNodeMaterial;
 
@@ -131,11 +137,14 @@ export async function startSpatialScene({
   onReady,
   onError,
 }: SpatialSceneOptions): Promise<SpatialSceneHandle> {
+  const runtimeId = activeRuntimeId + 1;
+  activeRuntimeId = runtimeId;
+  const isActiveRuntime = (): boolean => runtimeId === activeRuntimeId;
   const isMobile =
     typeof window !== "undefined" &&
     window.matchMedia(MOBILE_MEDIA_QUERY).matches;
   const allowBloom = !isMobile;
-  const pointsCount = isMobile ? 80 : 160;
+  const pointsCount = isMobile ? 24 : 160;
 
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<TrackedMaterial>();
@@ -156,14 +165,6 @@ export async function startSpatialScene({
   const camera = new PerspectiveCamera(45, 1, 0.1, 100);
   const constellation = new Group();
   scene.add(constellation);
-
-  const ambientLight = new AmbientLight(0xffffff, 1.35);
-  const keyLight = new DirectionalLight(
-    readCssColor("--color-accent", "#E6B45C"),
-    1.7,
-  );
-  keyLight.position.set(2.5, 3, 4);
-  scene.add(ambientLight, keyLight);
 
   const dummy = new Object3D();
 
@@ -279,10 +280,57 @@ export async function startSpatialScene({
   if (recordedCaseMesh) constellation.add(recordedCaseMesh);
   if (discoveryCaseMesh) constellation.add(discoveryCaseMesh);
 
-  // Category clusters: one procedural ring per verified category, built from
-  // the descriptor rather than hard-coded category names/counts.
-  const clusterRingGeometry = trackGeometry(
-    new TorusGeometry(0.44, 0.008, 6, 40),
+  // Category clusters: one merged procedural ring geometry for all verified
+  // category clusters, built from the descriptor rather than hard-coded
+  // category names/counts (one draw call instead of one per cluster).
+  const ringPoints = 36;
+  const ringPositions: number[] = [];
+  const ringPointA = new Vector3();
+  const ringPointB = new Vector3();
+  for (const cluster of spec.nodes.clusters) {
+    dummy.position.set(
+      cluster.position.x,
+      cluster.position.y,
+      cluster.position.z,
+    );
+    dummy.rotation.set(
+      cluster.rotation,
+      cluster.index * 0.45,
+      cluster.index * 0.25,
+    );
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    for (let step = 0; step < ringPoints; step += 1) {
+      const angleA = (step / ringPoints) * Math.PI * 2;
+      const angleB = ((step + 1) / ringPoints) * Math.PI * 2;
+      ringPointA
+        .set(
+          Math.cos(angleA) * CLUSTER_RING_RADIUS,
+          Math.sin(angleA) * CLUSTER_RING_RADIUS,
+          0,
+        )
+        .applyMatrix4(dummy.matrix);
+      ringPointB
+        .set(
+          Math.cos(angleB) * CLUSTER_RING_RADIUS,
+          Math.sin(angleB) * CLUSTER_RING_RADIUS,
+          0,
+        )
+        .applyMatrix4(dummy.matrix);
+      ringPositions.push(
+        ringPointA.x,
+        ringPointA.y,
+        ringPointA.z,
+        ringPointB.x,
+        ringPointB.y,
+        ringPointB.z,
+      );
+    }
+  }
+  const clusterRingGeometry = trackGeometry(new BufferGeometry());
+  clusterRingGeometry.setAttribute(
+    "position",
+    new Float32BufferAttribute(ringPositions, 3),
   );
   const clusterMaterial = trackMaterial(
     new LineBasicNodeMaterial({
@@ -291,20 +339,7 @@ export async function startSpatialScene({
       opacity: 0.55,
     }),
   );
-  for (const cluster of spec.nodes.clusters) {
-    const ring = new LineSegments(clusterRingGeometry, clusterMaterial);
-    ring.position.set(
-      cluster.position.x,
-      cluster.position.y,
-      cluster.position.z,
-    );
-    ring.rotation.set(
-      cluster.rotation,
-      cluster.index * 0.45,
-      cluster.index * 0.25,
-    );
-    constellation.add(ring);
-  }
+  constellation.add(new LineSegments(clusterRingGeometry, clusterMaterial));
 
   // Procedural lattice lines connecting each repository node to its category
   // cluster center and each cluster center to the core.
@@ -346,9 +381,11 @@ export async function startSpatialScene({
   constellation.add(new LineSegments(latticeGeometry, latticeMaterial));
 
   // One procedural core form with a bounded TSL color expression.
-  const coreGeometry = trackGeometry(new IcosahedronGeometry(0.42, 1));
+  const coreGeometry = trackGeometry(
+    new IcosahedronGeometry(0.42, isMobile ? 0 : 1),
+  );
   const coreMaterial = trackMaterial(
-    new MeshStandardNodeMaterial({
+    new MeshBasicNodeMaterial({
       colorNode: mix(
         borderUniform,
         accentUniform,
@@ -357,10 +394,8 @@ export async function startSpatialScene({
           .add(0.5)
           .add(sin(time.mul(0.18)).mul(0.08)),
       ),
-      roughness: 0.58,
-      metalness: 0.2,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.72,
     }),
   );
   const core = new Mesh(coreGeometry, coreMaterial);
@@ -397,7 +432,12 @@ export async function startSpatialScene({
 
   const renderer = new WebGPURenderer({
     alpha: true,
-    antialias: true,
+    // Mobile quality tier skips MSAA: it cuts software/GPU fill cost while
+    // keeping the same semantic geometry and DPR floor of 1.0. The output is
+    // luminance-clamped CSS-token colour, so 8-bit output buffers avoid
+    // half-float render-target bandwidth without visible quality loss.
+    antialias: !isMobile,
+    outputBufferType: UnsignedByteType,
     forceWebGL,
     powerPreference: "high-performance",
   });
@@ -412,10 +452,9 @@ export async function startSpatialScene({
   let unsubscribeState: (() => void) | null = null;
   let schemeQuery: MediaQueryList | null = null;
   let animationFrame = 0;
+  let paletteFrame = 0;
   let isRunning = false;
   let isOffscreen = false;
-  let isDocumentHidden =
-    typeof document !== "undefined" && document.visibilityState === "hidden";
   let previousTimestamp = 0;
   let disposed = false;
   let bloomUsed = false;
@@ -434,7 +473,14 @@ export async function startSpatialScene({
     accentUniform.value.set(readCssColor("--color-accent", "#E6B45C"));
     borderUniform.value.set(readCssColor("--color-border", "#606C82"));
     mutedUniform.value.set(readCssColor("--color-text-muted", "#B7B0A1"));
-    keyLight.color.set(readCssColor("--color-accent", "#E6B45C"));
+  };
+
+  const schedulePaletteUpdate = () => {
+    if (paletteFrame || disposed) return;
+    paletteFrame = requestAnimationFrame(() => {
+      paletteFrame = 0;
+      if (!disposed) applyPalette();
+    });
   };
 
   const disposePost = () => {
@@ -457,6 +503,10 @@ export async function startSpatialScene({
     disposed = true;
     isRunning = false;
     cancelAnimationFrame(animationFrame);
+    if (paletteFrame) {
+      cancelAnimationFrame(paletteFrame);
+      paletteFrame = 0;
+    }
     intersectionObserver?.disconnect();
     intersectionObserver = null;
     resizeObserver?.disconnect();
@@ -466,9 +516,9 @@ export async function startSpatialScene({
     unsubscribeState?.();
     unsubscribeState = null;
     if (typeof window !== "undefined") {
-      window.removeEventListener("hiram-theme-change", applyPalette);
+      window.removeEventListener("hiram-theme-change", schedulePaletteUpdate);
     }
-    schemeQuery?.removeEventListener("change", applyPalette);
+    schemeQuery?.removeEventListener("change", schedulePaletteUpdate);
     schemeQuery = null;
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -484,8 +534,11 @@ export async function startSpatialScene({
       canvas.dataset.sceneState = "disposed";
       canvas.remove();
     }
+    delete container.dataset.sceneSuspended;
     Promise.resolve(renderer.dispose()).catch(() => undefined);
-    setExperienceMotionEnabled(false);
+    if (isActiveRuntime()) {
+      setExperienceMotionEnabled(false);
+    }
   };
 
   const handleContextLost = (event: Event) => {
@@ -494,9 +547,24 @@ export async function startSpatialScene({
   };
 
   const shouldSuspend = (): boolean => {
-    if (disposed || isOffscreen || isDocumentHidden) return true;
+    if (disposed || isOffscreen) return true;
+    if (
+      typeof document !== "undefined" &&
+      document.visibilityState === "hidden"
+    ) {
+      return true;
+    }
     const state = getExperienceState();
     return state.userPaused || state.chapter >= 3 || state.sceneFailed;
+  };
+
+  const syncSuspensionView = (): void => {
+    if (disposed) return;
+    if (getExperienceState().chapter >= 3) {
+      container.dataset.sceneSuspended = "true";
+    } else {
+      delete container.dataset.sceneSuspended;
+    }
   };
 
   const pause = () => {
@@ -513,6 +581,7 @@ export async function startSpatialScene({
   };
 
   const syncLoop = () => {
+    syncSuspensionView();
     if (shouldSuspend()) {
       pause();
     } else {
@@ -538,7 +607,9 @@ export async function startSpatialScene({
 
   const reportRuntimeError = (error: unknown) => {
     isRunning = false;
-    setExperienceSceneFailed(true);
+    if (isActiveRuntime()) {
+      setExperienceSceneFailed(true);
+    }
     dispose();
     onError?.(error);
   };
@@ -602,7 +673,6 @@ export async function startSpatialScene({
   };
 
   const handleVisibilityChange = () => {
-    isDocumentHidden = document.visibilityState === "hidden";
     syncLoop();
   };
 
@@ -613,6 +683,10 @@ export async function startSpatialScene({
 
   const buildBloomPipeline = () => {
     scenePass = pass(scene, camera);
+    if (forcedBloomFailure === "construct") {
+      forcedBloomFailure = null;
+      throw new Error("Forced bloom construction failure for verification");
+    }
     const scenePassColor = scenePass.getTextureNode("output");
     bloomNode = bloom(
       scenePassColor,
@@ -625,15 +699,18 @@ export async function startSpatialScene({
       vec4(OUTPUT_CEILING, OUTPUT_CEILING, OUTPUT_CEILING, 1),
     );
     pipeline = new RenderPipeline(renderer, clampedOutput);
-    bloomUsed = true;
   };
 
   const renderInitial = (withBloom: boolean) => {
     if (withBloom) {
+      // Mark bloom as attempted before construction so a throw from pass(),
+      // bloom(), or RenderPipeline construction is routed into the plain
+      // no-bloom retry path as well as a first-frame render failure.
+      bloomUsed = true;
       buildBloomPipeline();
-      if (forcedBloomFailure) {
-        forcedBloomFailure = false;
-        throw new Error("Forced bloom failure for verification");
+      if (forcedBloomFailure === "render") {
+        forcedBloomFailure = null;
+        throw new Error("Forced bloom render failure for verification");
       }
     } else {
       buildPlainPipeline();
@@ -656,6 +733,11 @@ export async function startSpatialScene({
       }),
     ]);
 
+    if (!isActiveRuntime()) {
+      dispose();
+      throw new Error("Spatial scene was superseded before initialization");
+    }
+
     canvas = renderer.domElement;
     canvas.setAttribute("aria-hidden", "true");
     canvas.setAttribute("role", "presentation");
@@ -665,6 +747,7 @@ export async function startSpatialScene({
     container.dataset.sceneState = "loading";
     container.appendChild(canvas);
     resize();
+    applyPalette();
 
     try {
       renderInitial(allowBloom);
@@ -683,14 +766,14 @@ export async function startSpatialScene({
     const backend = detectBackend(renderer);
     canvas.dataset.sceneState = "ready";
 
-    themeObserver = new MutationObserver(applyPalette);
+    themeObserver = new MutationObserver(schedulePaletteUpdate);
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-theme"],
     });
-    window.addEventListener("hiram-theme-change", applyPalette);
+    window.addEventListener("hiram-theme-change", schedulePaletteUpdate);
     schemeQuery = window.matchMedia("(prefers-color-scheme: light)");
-    schemeQuery.addEventListener("change", applyPalette);
+    schemeQuery.addEventListener("change", schedulePaletteUpdate);
 
     intersectionObserver = new IntersectionObserver((entries) => {
       isOffscreen = entries.every((entry) => !entry.isIntersecting);
@@ -724,14 +807,19 @@ export async function startSpatialScene({
     container.dataset.sceneD2iTreatment = spec.summary.d2iTreatment;
     container.dataset.sceneState = "ready";
 
-    setExperienceTier(backend);
-    setExperienceSceneFailed(false);
-    setExperienceMotionEnabled(true);
+    if (isActiveRuntime()) {
+      setExperienceTier(backend);
+      setExperienceSceneFailed(false);
+      setExperienceMotionEnabled(true);
+    }
     onReady?.();
+    syncSuspensionView();
     syncLoop();
   } catch (error) {
+    if (isActiveRuntime()) {
+      setExperienceSceneFailed(true);
+    }
     dispose();
-    setExperienceSceneFailed(true);
     throw error;
   } finally {
     if (initTimer.value) clearTimeout(initTimer.value);

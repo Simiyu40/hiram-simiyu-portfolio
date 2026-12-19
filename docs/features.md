@@ -202,10 +202,47 @@ executed in gated slices on `phase3-immersive-experience`.
   routes; prose/README measure remains `44rem`. Full `npm run test:site`
   passes 75 tests; screenshots captured under gitignored
   `.artifacts/verification/screenshots/`.
-- [ ] 4× CPU mobile LCP/INP/CLS and rAF frame-interval p95 certification plus
-  frame-sampled contrast, live theme recolor, forced-colors/prefers-contrast,
-  400% zoom/200% text/320 px reflow, focus-not-obscured checks, visual
-  snapshots, docs reconciliation, and fresh-context review (slice 5).
+- [x] **Certification suite, accessibility/reflow/contrast evidence, visual
+  snapshots, docs reconciliation, and fresh-context review (slice 5)** —
+  `tests/experience.spec.ts` (14 tests) verifies live theme recolor (manual +
+  OS scheme both directions, isolated canvas pixels + tokens + scene stays
+  ready), chapter-3 poster-only suspension/resume,
+  theme subscription source, scene summary binding, keyboard pause control with
+  live-region announcements + live reduced-motion teardown, palette + Lenis
+  coordination, no-JS visibility, 320 px / 400% zoom-equivalent and 200% text
+  reflow (no horizontal scroll/out-of-viewport/clipping ancestors), separate
+  forced-colors and `prefers-contrast: more` checks, focus not obscured across
+  all focusable controls on three routes with non-sticky header, frame-sampled
+  worst-case text contrast over the live scene (lowest 9.18:1 dark / 5.43:1
+  light across 4 frames × regions), 9 visual snapshots under gitignored
+  `.artifacts/verification/screenshots/`, and the 4× CPU trace artifact.
+  `tests/motion.spec.ts` (7 tests), updated GPU/source suites (bloom
+  construction retry, chapter-3 poster-only, repeated mount/unmount,
+  content/manifest-inclusive per-library lazy budgets, adaptive DPR
+  idle-gap reset),
+  and the full `npm run test:site` suite pass (90 tests including axe both
+  themes and GPU project); fresh-context a11y/perf/general review completed
+  and findings addressed before merge (see `docs/verification.md`).
+- [ ] **4× CPU mobile Web Vitals + rAF frame-interval p95 sign-off on a
+  dedicated uncontended hardware-GPU host** — the committed trace in
+  `tests/experience.spec.ts` writes
+  `.artifacts/verification/web-vitals.json` and strictly enforces LCP ≤2.0 s,
+  INP ≤150 ms, CLS ≤0.05, and frame p95 ≤33 ms only when its renderer is
+  hardware-accelerated (not SwiftShader) and blank-page control baselines are
+  healthy (rAF p50 ≤18.5 ms, p95 ≤21 ms, control click median ≤56 ms,
+  1-minute host load ≤0.75 per CPU). The cleanest earlier hardware run
+  observed LCP 660 ms (SSR `.hero-lead` text inside `.hero-copy`, not `h1`),
+  CLS 0.0044, INP 320 ms, and frame p95 50 ms; INP and frame p95 therefore
+  remain missed/unverified, and the latest final-run artifact is
+  contention-limited (blank control click 120 ms, load 2.62/CPU, LCP 3216 ms,
+  CLS 0.0033, INP 544 ms, frame p95 116.6 ms). Budgets remain unchanged; a
+  dedicated uncontended hardware-GPU host run and any needed performance
+  tuning are required before checking this box. The trace's mobile LCP element
+  is SSR `.hero-lead` text inside `.hero-copy`; the spec's `h1` wording is
+  recorded as a reconciliation item in `docs/verification.md`.
+- [ ] Manual Orca screen-reader pass of the Phase 3 pause/resume announcement
+  and manual visual review of live forced-colors / `prefers-contrast` states
+  (automated keyboard/ARIA/axe/forced-colors/contrast-preference tests pass).
 - [ ] D2i proof assets, permission details, and deployment evidence; only then
   promote from `In Discovery` and publish a case study.
 - [ ] Owner confirmation of any Kipriria contact/currency corrections or

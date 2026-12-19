@@ -88,11 +88,23 @@ export function nextAdaptivePixelRatio(
   }
 
   const { options } = state;
-  const windowStart = state.windowStart ?? timestampMs;
+  const previousSample = state.samples[state.samples.length - 1];
+  // A gap longer than the observation window (tab hidden, pause, idle) starts
+  // a fresh window so a single resumed spike cannot step the ratio down. When
+  // a healthy window just reset (samples empty), windowStart is the last
+  // observed timestamp reference for detecting that gap.
+  const gapReset = previousSample
+    ? timestampMs - previousSample.timestamp > options.windowMs
+    : state.windowStart !== null &&
+      timestampMs - state.windowStart > options.windowMs;
+  const windowStart = gapReset
+    ? timestampMs
+    : (state.windowStart ?? timestampMs);
+  const baseSamples = gapReset
+    ? []
+    : state.samples.filter((sample) => sample.timestamp >= windowStart);
   const samples = [
-    ...state.samples.filter(
-      (sample) => timestampMs - sample.timestamp <= options.windowMs,
-    ),
+    ...baseSamples,
     { timestamp: timestampMs, frameIntervalMs },
   ];
 
@@ -105,7 +117,8 @@ export function nextAdaptivePixelRatio(
 
   const p95 = percentile95(samples);
   if (p95 <= options.maxFrameIntervalMs || state.ratio <= options.floor) {
-    return { ...state, samples, windowStart };
+    // Healthy window: start the next full observation window.
+    return { ...state, samples: [], windowStart: timestampMs };
   }
 
   const nextRatio =

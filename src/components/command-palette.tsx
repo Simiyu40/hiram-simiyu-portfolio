@@ -49,6 +49,8 @@ function PaletteDialog({
   const listId = `${idPrefix}-list`;
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [showCommands, setShowCommands] = useState(false);
+  const navigatedRef = useRef(false);
 
   const filtered = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -65,23 +67,39 @@ function PaletteDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
     const previousOverflow = document.body.style.overflow;
-    incrementExperienceOverlay();
     if (!dialog.open) dialog.showModal();
     document.body.style.overflow = "hidden";
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
+    // Populate the command list on the next frame so the dialog shell paints
+    // immediately, and defer the Lenis overlay stop past the same paint.
+    const populateFrame = requestAnimationFrame(() => {
+      setShowCommands(true);
+    });
+    let overlayApplied = false;
+    const overlayFrame = requestAnimationFrame(() => {
+      incrementExperienceOverlay();
+      overlayApplied = true;
+    });
     return () => {
+      cancelAnimationFrame(populateFrame);
+      cancelAnimationFrame(overlayFrame);
       document.body.style.overflow = previousOverflow;
       if (dialog.open) dialog.close();
-      decrementExperienceOverlay();
+      if (overlayApplied) decrementExperienceOverlay();
     };
   }, []);
 
   useEffect(() => {
+    if (!showCommands) return;
+    if (!navigatedRef.current) {
+      navigatedRef.current = true;
+      return;
+    }
     if (!activeItem) return;
     document
       .getElementById(`${idPrefix}-option-${activeItem.id}`)
       ?.scrollIntoView({ block: "nearest" });
-  }, [activeItem, idPrefix]);
+  }, [activeItem, idPrefix, showCommands]);
 
   function optionId(item: CommandPaletteItem): string {
     return `${idPrefix}-option-${item.id}`;
@@ -166,8 +184,9 @@ function PaletteDialog({
     if (event.target === dialogRef.current) onClose();
   }
 
-  const resultSummary =
-    filtered.length === 0
+  const resultSummary = !showCommands
+    ? ""
+    : filtered.length === 0
       ? query.trim()
         ? `No commands match ${query.trim()}.`
         : "No commands available."
@@ -202,12 +221,12 @@ function PaletteDialog({
           </label>
           <input
             aria-activedescendant={
-              activeItem ? optionId(activeItem) : undefined
+              showCommands && activeItem ? optionId(activeItem) : undefined
             }
             aria-autocomplete="list"
             aria-controls={listId}
             aria-describedby={helpId}
-            aria-expanded={filtered.length > 0}
+            aria-expanded={showCommands && filtered.length > 0}
             autoComplete="off"
             className="palette-input"
             id={inputId}
@@ -243,11 +262,11 @@ function PaletteDialog({
           aria-label="Commands"
           className="palette-results"
           data-lenis-prevent=""
-          hidden={filtered.length === 0}
+          hidden={!showCommands || filtered.length === 0}
           id={listId}
           role="listbox"
         >
-          {filtered.map((item, index) => {
+          {showCommands && filtered.map((item, index) => {
             const isActive = index === activeIndex;
             const isExternal = item.href?.startsWith("http") ?? false;
             return (
@@ -274,7 +293,7 @@ function PaletteDialog({
             );
           })}
         </ul>
-        {filtered.length === 0 ? (
+        {showCommands && filtered.length === 0 ? (
           <p className="palette-empty">
             No commands found. Try a project name, category, or contact
             channel.

@@ -28,8 +28,10 @@ approved Phase 3 immersive experience ("The Evidence Lattice") are implemented:
   header trigger and `Ctrl`/`Cmd`+`K` dialog with searchable commands derived
   from verified pages, case studies, repositories, contact channels, and the
   theme action; focus trapping, Escape close, focus return, scroll lock, and
-  `overlayOpen` coordination with Lenis; header hosts the home-only pause
-  control.
+  `overlayOpen` coordination with Lenis; the dialog shell paints immediately
+  and populates the command list/overlay stop on the next animation frame so
+  opening does not block the interaction frame. Header hosts the home-only
+  pause control (`motion-pause-control.tsx`).
 - `src/components/experience-band.tsx`, `src/components/experience-poster.tsx` —
   server-rendered experience band structure, chapter data attributes, and the
   zero-GPU/no-JS poster (outside the client island).
@@ -125,8 +127,8 @@ The motion layer (`src/components/motion/**` only) imports `gsap`,
 the required Lenis base/class rules are hand-authored in `src/app/globals.css`
 so zero-GPU mode never requests a Lenis-named CSS asset.
 
-Verified r187 post-processing and instancing symbols (2026-12-19):
-`bloom(node, strength, radius, threshold)` is a named export of
+Verified r187 post-processing, instancing, and renderer-option symbols
+(2026-12-19): `bloom(node, strength, radius, threshold)` is a named export of
 `three/addons/tsl/display/BloomNode.js` and returns a `BloomNode` with
 `dispose()`; `RenderPipeline.dispose()` does not dispose a `BloomNode`, so
 teardown disposes the bloom node (and the `pass()` node) explicitly. The
@@ -140,7 +142,18 @@ attributes matching `buildExperienceSceneSpec()`. The desktop bloom tier
 retries once with a plain `pass(scene, camera)` `RenderPipeline` when bloom
 construction/first render throws (`data-scene-bloom="off"`,
 `data-scene-retried-bloom="true"`); mobile disables bloom before the first
-frame.
+frame. The shipped runtime uses `MeshBasicNodeMaterial` for the procedural
+core (TSL gradient via `mix`/`positionLocal`/`sin`/`time`),
+`LineBasicNodeMaterial`, `PointsNodeMaterial`, merged procedural ring
+`BufferGeometry`, `InstancedMesh` semantic nodes, `UnsignedByteType` as
+`outputBufferType` (verified on `WebGPURenderer`; bounded token colours do
+not need half-float render-target bandwidth), and mobile skips MSAA
+(`antialias: !isMobile`) while keeping the same semantic geometry and DPR
+floor of 1.0. Theme palette updates are coalesced in one rAF callback
+(`schedulePaletteUpdate`) from the `data-theme` MutationObserver,
+`hiram-theme-change`, and OS `prefers-color-scheme: light` signals. Motion
+layer scroll state uses cached band/section offsets (re-measured on resize,
+fonts.ready, and breakpoint refresh) instead of per-frame layout reads.
 
 Runtime export check against installed build (2026-12-18): `three/webgpu`
 exposes `WebGPURenderer` and `RenderPipeline` as functions/classes and 637
@@ -281,8 +294,9 @@ tests/
   spatial.spec.ts
   spatial-gpu.spec.ts
   motion.spec.ts         # Phase 3 home-only motion, pause, Lenis/palette, no-JS checks
-  experience.spec.ts     # Phase 3 certification checks (slice 5)
-playwright.config.ts      # committed npm run test:site suite
+  experience.spec.ts     # Phase 3 certification: theme, pause, reflow, contrast, snapshots, Web Vitals trace
+playwright.config.ts      # committed npm run test:site suite; launch flags prefer
+                          # host GPU when present and fall back to SwiftShader
 docs/
   architecture.md
   design-tokens.md

@@ -9,7 +9,11 @@ import {
   setExperienceTier,
 } from "@/lib/experience-state";
 import type { ExperienceSceneSpec } from "@/lib/experience-scene-spec";
-import { getGpuTierChain, resolveSpatialTier } from "@/lib/spatial-eligibility";
+import {
+  getGpuTierChain,
+  reportSpatialRendererFailure,
+  resolveSpatialTier,
+} from "@/lib/spatial-eligibility";
 import type { GpuSpatialTier, SpatialTier } from "@/lib/spatial-eligibility";
 import type { SpatialSceneProps } from "./spatial-scene-runtime";
 
@@ -36,9 +40,20 @@ export function SpatialHero({ spec }: { spec: ExperienceSceneSpec }) {
   // rather than waiting for a reload.
   useEffect(() => {
     let cancelled = false;
+    const reducedMotionQuery = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
     resolveSpatialTier()
       .then((resolved) => {
         if (cancelled) return;
+        // Reduced motion may have turned on while the async adapter probe was
+        // pending; never apply a stale GPU tier after that.
+        if (reducedMotionQuery.matches) {
+          setExperienceTier("zero-gpu");
+          setExperienceMotionEnabled(false);
+          setTier("zero-gpu");
+          return;
+        }
         setExperienceTier(resolved);
         if (resolved === "zero-gpu") {
           setExperienceMotionEnabled(false);
@@ -52,17 +67,16 @@ export function SpatialHero({ spec }: { spec: ExperienceSceneSpec }) {
         setTier("zero-gpu");
       });
 
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const handleChange = () => {
-      if (!query.matches) return;
+      if (!reducedMotionQuery.matches) return;
       setExperienceTier("zero-gpu");
       setExperienceMotionEnabled(false);
       setTier("zero-gpu");
     };
-    query.addEventListener("change", handleChange);
+    reducedMotionQuery.addEventListener("change", handleChange);
     return () => {
       cancelled = true;
-      query.removeEventListener("change", handleChange);
+      reducedMotionQuery.removeEventListener("change", handleChange);
       resetExperienceRuntime();
     };
   }, []);
@@ -88,14 +102,27 @@ export function SpatialHero({ spec }: { spec: ExperienceSceneSpec }) {
     setReadyAttempt(attempt);
   }, [attempt]);
 
-  const handleError = useCallback((error: unknown) => {
-    console.warn(
-      "Experience scene failed; advancing the fallback chain",
-      error,
-    );
-    setExperienceSceneFailed(true);
-    setAttempt((current) => current + 1);
-  }, []);
+  const handleError = useCallback(
+    (error: unknown) => {
+      console.warn(
+        "Experience scene failed; advancing the fallback chain",
+        error,
+      );
+      setExperienceSceneFailed(true);
+      const nextAttempt = attempt + 1;
+      if (tier && nextAttempt >= getGpuTierChain(tier).length) {
+        // Only persist failure when no GPU tier remains; a successful WebGL 2
+        // fallback after WebGPU fails must still be eligible on later mounts.
+        reportSpatialRendererFailure();
+        setExperienceTier("zero-gpu");
+        setExperienceMotionEnabled(false);
+        setTier("zero-gpu");
+        return;
+      }
+      setAttempt(nextAttempt);
+    },
+    [attempt, tier],
+  );
 
   useEffect(() => {
     if (!candidate || !isNearViewport) return;

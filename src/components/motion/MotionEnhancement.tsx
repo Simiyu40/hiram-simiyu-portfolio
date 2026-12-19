@@ -53,6 +53,13 @@ export function MotionEnhancement(): null {
     let scrollFrame = 0;
     let pointerClientX = 0;
     let pointerClientY = 0;
+    let bandTop = 0;
+    let bandHeight = 0;
+    let chapterMetrics: Array<{
+      top: number;
+      bottom: number;
+      chapter: number;
+    }> = [];
 
     const cleanups: Array<() => void> = [];
     const reducedMotionQuery = window.matchMedia(
@@ -68,28 +75,45 @@ export function MotionEnhancement(): null {
       document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR),
     );
 
+    function measureLayout(): void {
+      if (disposed || !band) return;
+      const bandRect = band.getBoundingClientRect();
+      bandTop = bandRect.top + window.scrollY;
+      bandHeight = bandRect.height;
+      chapterMetrics = chapterSections.map((section) => {
+        const rect = section.getBoundingClientRect();
+        return {
+          top: rect.top + window.scrollY,
+          bottom: rect.bottom + window.scrollY,
+          chapter: Number(section.dataset.experienceChapter) || 0,
+        };
+      });
+    }
+
     function updateScrollState(): void {
       scrollFrame = 0;
       if (disposed || !band) return;
-      const rect = band.getBoundingClientRect();
-      const probe = window.innerHeight * 0.45;
+      const scrollY = window.scrollY;
+      const probe = scrollY + window.innerHeight * 0.45;
       let chapter = 0;
-      if (rect.bottom <= probe) {
+      if (bandTop + bandHeight <= probe) {
         chapter = 3;
       } else {
-        for (const section of chapterSections) {
-          if (section.getBoundingClientRect().top <= probe) {
-            const value = Number(section.dataset.experienceChapter);
-            if (Number.isFinite(value)) {
-              chapter = Math.max(chapter, Math.min(3, value));
-            }
+        for (const metric of chapterMetrics) {
+          if (metric.top <= probe) {
+            chapter = Math.max(chapter, Math.min(3, metric.chapter));
           }
         }
       }
-      const span = Math.max(rect.height - window.innerHeight, 1);
-      const progress = Math.min(1, Math.max(0, -rect.top / span));
+      const span = Math.max(bandHeight - window.innerHeight, 1);
+      const progress = Math.min(1, Math.max(0, (scrollY - bandTop) / span));
       setExperienceChapter(chapter);
       setExperienceProgress(progress);
+    }
+
+    function handleResize(): void {
+      measureLayout();
+      scheduleScrollUpdate();
     }
 
     function scheduleScrollUpdate(): void {
@@ -175,12 +199,10 @@ export function MotionEnhancement(): null {
         window.addEventListener("scroll", scheduleScrollUpdate, {
           passive: true,
         });
-        window.addEventListener("resize", scheduleScrollUpdate, {
-          passive: true,
-        });
+        window.addEventListener("resize", handleResize, { passive: true });
         cleanups.push(() => {
           window.removeEventListener("scroll", scheduleScrollUpdate);
-          window.removeEventListener("resize", scheduleScrollUpdate);
+          window.removeEventListener("resize", handleResize);
         });
 
         window.addEventListener("pointermove", handlePointerMove, {
@@ -274,11 +296,14 @@ export function MotionEnhancement(): null {
         if (fonts?.ready) {
           fonts.ready
             .then(() => {
-              if (!disposed && active) ScrollTrigger.refresh();
+              if (disposed || !active) return;
+              measureLayout();
+              ScrollTrigger.refresh();
             })
             .catch(() => undefined);
         }
 
+        measureLayout();
         updateScrollState();
         ScrollTrigger.refresh();
       } catch {
@@ -326,7 +351,10 @@ export function MotionEnhancement(): null {
     }
 
     function handleBreakpointChange(): void {
-      if (active) ScrollTrigger.refresh();
+      if (!active) return;
+      measureLayout();
+      scheduleScrollUpdate();
+      ScrollTrigger.refresh();
     }
 
     reducedMotionQuery.addEventListener("change", handleReducedMotionChange);

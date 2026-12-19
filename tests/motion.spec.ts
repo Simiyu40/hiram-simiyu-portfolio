@@ -245,7 +245,11 @@ test("pause control reverts GSAP, returns Lenis to native scrolling, resumes, an
   ).toBe(true);
 
   // Native wheel scrolling is authoritative while paused.
-  await page.mouse.move(640, 500);
+  const viewport = page.viewportSize();
+  await page.mouse.move(
+    (viewport?.width ?? 390) / 2,
+    (viewport?.height ?? 844) / 2,
+  );
   await page.mouse.wheel(0, 400);
   await expect
     .poll(() => page.evaluate(() => window.scrollY))

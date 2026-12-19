@@ -52,6 +52,7 @@ for (const colorScheme of ["dark", "light"] as const) {
       await expect(
         page.getByRole("dialog", { name: "Command palette" }),
       ).toBeVisible();
+      await expect(page.getByRole("option").first()).toBeVisible();
       const result = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(
         result.violations.map((violation) => ({
@@ -74,6 +75,7 @@ test("command palette controls meet 44px minimum in both dimensions", async ({
   await expect(
     page.getByRole("dialog", { name: "Command palette" }),
   ).toBeVisible();
+  await expect(page.getByRole("option").first()).toBeVisible();
 
   const smallTargets = await page.evaluate(() => {
     const dialog = document.querySelector(".command-palette");

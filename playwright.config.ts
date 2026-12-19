@@ -15,7 +15,12 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 1280, height: 900 },
     colorScheme: "dark",
-    launchOptions: executablePath ? { executablePath } : {},
+    launchOptions: {
+      ...(executablePath ? { executablePath } : {}),
+      // Prefer a real GPU when the host exposes one; Chromium falls back to
+      // SwiftShader automatically on hosts without an available GPU.
+      args: ["--enable-gpu", "--ignore-gpu-blocklist", "--enable-webgl"],
+    },
     trace: "retain-on-failure",
   },
   projects: [

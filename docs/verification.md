@@ -9,6 +9,9 @@ here and in `docs/features.md`.
 `tests/` uses pinned `@playwright/test@1.66.1` and
 `@axe-core/playwright@4.14.1`. `playwright.config.ts` starts
 `npm run start -- -p 4173`; `npm run test:site` runs the production build first.
+Launch flags request a host GPU when available (`--enable-gpu
+--ignore-gpu-blocklist --enable-webgl`); Chromium falls back to SwiftShader
+automatically on hosts without one.
 
 ```bash
 npm run test:site
@@ -44,102 +47,232 @@ The suite derives all 31 routes from `getWorkStaticParams()` plus `/` and
   trap, Escape close and focus return, scroll lock, pointer activation, theme
   command, reduced-motion computed transitions and native scroll, immediate
   theme state changes.
-- `tests/spatial.spec.ts` and `tests/spatial-gpu.spec.ts` — tier decision rule
-  and forced zero-GPU precedence, GPU fall-through chain, zero-GPU fallback
-  with no Three.js imports, lazy island wiring, approved Three.js entry points
-  and banned-API absence, forced-WebGL 2 vs WebGPU source split, home stage
-  mounting without page errors, and reduced-motion zero-GPU mode with no
-  Three.js chunk request or canvas. The GPU project runs first in its own
-  browser instance and, in a forced WebGL 2 environment with instrumented
-  WebGL draw calls, verifies `data-spatial-tier`/`data-spatial-backend`
-  honesty, the 1.5 mobile DPR cap at `deviceScaleFactor: 2`, pause while the
-  document is hidden, resume on visibility, disposal on client-side navigation
-  (`disposed` state, detached canvas, zero further draws), immediate disposal
-  when reduced motion is enabled at runtime, and the mobile (≤800 KB) and
-  desktop (≤2.5 MB) lazy 3D tiers with non-zero Three.js transfer whenever a
-  canvas rendered.
+- `tests/spatial.spec.ts` — tier decision rule, forced zero-GPU precedence
+  (reduced motion, Save-Data, slow connection), GPU fall-through chain, pure
+  adaptive pixel-ratio controller (no step-down on brief spikes, step-down
+  after sustained breach, hard floor 1.0, idle/pause gap resets the rolling
+  observation window), deterministic scene builder vs
+  verified `src/data/` counts (26 repositories, 10 originals, 16 fork
+  references, 3 case studies with D2i not proof, 3 categories), poster no
+  Three/motion imports, server band + chapter attributes, thin lazy mounts,
+  approved Three.js entry points and banned-API absence, forced-WebGL 2 vs
+  WebGPU source split, reduced-motion zero-GPU with no Three.js chunk/canvas.
+- `tests/spatial-gpu.spec.ts` — fresh-browser GPU project with instrumented
+  WebGL draw calls. Verifies forced WebGL 2 rendering, `data-scene-*` summary
+  matching `buildExperienceSceneSpec()`, DPR within `[1.0, 1.5]` mobile,
+  hidden-document pause/resume, user pause control suspending/resuming draws,
+  disposal on client-side navigation (disposed canvas, detached, zero draws),
+  live reduced-motion teardown of scene/Lenis/GSAP/reveals, chapter-3
+  suspension to poster only (`data-scene-suspended="true"`, hidden canvas,
+  poster restored, resume on return), repeated mount/unmount with one canvas,
+  desktop forced bloom-construction-failure retry with
+  `data-scene-bloom="off"` and `data-scene-retried-bloom="true"`, and mobile
+  (≤800 KB) / desktop (≤2.5 MB) lazy-tier budgets measured by content
+  signatures (including the gated SpatialHero wrapper markers) plus Next's
+  manifest-declared lazy chunks/CSS, asserting separate non-zero Three/TSL,
+  GSAP/Lenis, and lazy-app transfers and failing loudly if any class
+  disappears. Tests pin a fast connection because headless Chromium sometimes
+  estimates `effectiveType: "3g"`, which legitimately selects zero-GPU.
+- `tests/motion.spec.ts` — home-only lazy motion tier (GSAP/ScrollTrigger +
+  Lenis in one lazy chunk, no Lenis CSS asset request), non-home routes
+  request 0 GSAP/Lenis/Three chunks, reduced motion requests 0 lazy tier,
+  hero `h1`/CTA never hidden or transformed, reveals only below-fold
+  non-interactive blocks, pause control reverts GSAP/destroys Lenis to native
+  scrolling/resumes and resets `userPaused` on navigation, command palette
+  stops Lenis + scrolls results natively via `data-lenis-prevent` + resumes on
+  close, skip link/anchor/keyboard scrolling under Lenis, and no-JS content +
+  poster + reveal visibility.
+- `tests/experience.spec.ts` (14 tests) — Phase 3 certification: live theme
+  recolor via manual toggle and OS color scheme in both directions (isolated
+  canvas pixels over a fixed black backdrop with poster/content hidden, so
+  pixel changes prove scene recoloring plus token changes and scene-ready
+  state), runtime theme subscription source check, rendered scene summary
+  binding, chapter-3 poster-only suspension/resume, keyboard pause control
+  with `role="status"` announcements + axe scans in active and paused states +
+  live reduced-motion teardown to poster, palette Lenis coordination, no-JS
+  visibility, 320 px reflow / 400% zoom equivalent and 200% text resize on
+  `/`, `/work`, `/work/afritrade-os` (no horizontal scroll, no element outside
+  viewport, heading/CTA not in clipping ancestors), forced-colors
+  focus/control visibility including `.motion-pause`, separate
+  `prefers-contrast: more` AA token contrast + rendered-page axe scans + focus
+  check, focus-not-obscured across every focusable control on three routes
+  with non-sticky header, frame-sampled text contrast over the live scene
+  (4 frames × 2 themes × hero and case-study regions; Range line-box
+  background-only probe via transparent text, WCAG contrast against tokens),
+  visual snapshots requiring the home scene ready (9 PNGs under gitignored
+  `.artifacts/verification/screenshots/`), and the 4× CPU mobile Web Vitals +
+  rAF trace writing `.artifacts/verification/web-vitals.json`.
 - `tests/performance.spec.ts` — cold-context critical-shell transfer size
-  (document + CSS + JS minus the content-identified Three.js lazy tier, ≤ 250 KB
-  gzipped) across all 31 routes, gzip/Brotli encoding assertion, and no
+  (document + CSS + JS + same-origin fonts minus content-identified
+  Three/TSL/GSAP/ScrollTrigger/Lenis lazy chunks and manifest-declared lazy
+  app chunks/CSS, ≤ 250 KB gzipped) across all
+  31 routes, gzip/Brotli encoding assertion, non-home zero lazy tier, no
   Three.js/TSL/3D or remote requests (matched against request pathnames, not
   random Next.js RSC prefetch query strings); writes
-  `.artifacts/verification/critical-shell.json`. The lazy 3D tier is measured
-  in the GPU project so the measurement never runs in a degraded graphics
-  process.
+  `.artifacts/verification/critical-shell.json`. Lazy-tier measurements run in
+  the fresh GPU project.
 - `tests/content-integrity.spec.ts` — snapshot completeness and authenticated
   provenance, modeled counts, ownership, outcome/discovery/private boundaries,
-  banned GPU/animation imports and APIs (with `three/webgpu`/`three/tsl`
-  confined to `src/components/spatial/`), `use client` isolation, single
-  sanctioned theme-init inline script, and no student IDs or secrets in source
-  or snapshot.
+  banned GPU APIs and legacy entry points (Three/TSL confined to
+  `src/components/spatial/**`; GSAP/Lenis including subpaths confined to
+  `src/components/motion/**`; reverse-import guards; no `SplitText`, pinning,
+  or Lenis CSS import; approved exact Three entry points
+  `three/webgpu`, `three/tsl`, `three/addons/tsl/display/BloomNode.js` only;
+  shared `src/lib/` framework-free; no hard-coded scene summary counts), exact
+  `use client` allowlist, `/work` and `/work/[slug]` route/detail modules
+  checked to contain no Three/GSAP/Lenis/spatial/motion imports (CSS-only art
+  direction), single sanctioned theme-init inline script, and no student IDs
+  or secrets in source or snapshot.
 
 ## Latest reviewed run
 
-2026-12-18 — `npm run test:site` with local Chromium: **65 passed, 0 failed**.
-Critical-shell transfer across all 31 routes was **158.7–175.9 KB gzipped**
-(`/` 164.2 KB, `/work` 167.0 KB), all served with gzip. The home lazy 3D tier
-measured **227.3 KB gzipped**; all other routes loaded 0 bytes of it. The
-reduced-motion path requested no Three.js chunk and rendered no canvas. No
-route made a Three.js/TSL/3D asset request by pathname or a remote runtime
-request.
+2026-12-19 — `npm run test:site` with local Chromium on branch
+`phase3-immersive-experience`: **90 passed, 0 failed**.
+Critical-shell transfer across all 31 routes is recorded in
+`.artifacts/verification/critical-shell.json` (maximum observed 221.3 KB
+gzipped, home 210.4 KB, `/work` 212.5 KB, budget 250 KB, fonts included; all
+responses gzip). The home lazy
+immersive tier measured ≈284 KiB compressed transfer (Three.js/TSL chunk +
+GSAP/ScrollTrigger/Lenis/motion chunk), below the 800 KB mobile and 2.5 MB
+desktop budgets; all non-home routes loaded 0 bytes of the lazy tier,
+zero-GPU/reduced-motion loaded no Three/GSAP/Lenis chunk, and no route made a
+remote runtime request.
+
+Phase 3 certification artifacts:
+
+- `.artifacts/verification/contrast-frames.json` — 4 frames per theme/view:
+  lowest worst-case ratios 9.18:1 (dark) and 5.43:1 (light) across hero
+  eyebrow/h1/lead/CTA/contact line and case-studies eyebrow/h2/lead; all meet
+  WCAG AA (≥4.5:1 normal text, ≥3:1 large text).
+- `.artifacts/verification/web-vitals.json` — 4× CPU mobile trace (390×844,
+  DPR 1, production build, cold context) with renderer identity, LCP/CLS,
+  Event Timing interaction max durations, 3 s scroll rAF interval
+  distribution, blank-page control rAF/click baselines, and 1-minute host load
+  per CPU. Default headless SwiftShader software WebGL makes full-viewport
+  canvas fill CPU-emulated (frame intervals 33–133 ms). Even with the host
+  Mesa Intel UHD GPU, the shared 4-core development desktop is contended
+  (1-minute load 2.6–16 per CPU; blank control click 32–120 ms). The latest
+  artifact from the final 90-test run is environment-limited (control click
+  120 ms, load 2.62/CPU, LCP 3216 ms, CLS 0.0033, INP 544 ms, frame p50
+  66.7 ms / p95 116.6 ms); the cleanest earlier hardware run observed LCP
+  660 ms, CLS 0.0044, INP 320 ms, and frame p95 50 ms, so **INP and rAF p95
+  budgets remain unverified/missed under 4× CPU** and require dedicated-host
+  tuning/sign-off. The measurement test strictly asserts LCP ≤2.0 s,
+  INP ≤150 ms, CLS ≤0.05, and frame p95 ≤33 ms only when hardware renderer +
+  blank-page control baselines are healthy; a healthy failing run is retained
+  for assertion and never replaced by an unhealthy retry, while an unhealthy
+  host is recorded once. Budgets are unchanged and clean-host sign-off remains
+  open in `docs/features.md`.
+- `.artifacts/verification/screenshots/` — captured desktop/mobile dark/light
+  snapshots for `/`, `/work`, `/work/afritrade-os`,
+  `/work/d2i-school-management-system`, and
+  `/work/blockchain-development-resources`; visually reviewed for editorial
+  hierarchy, ledger header, proof/ownership accents, readable contrast, and
+  no clipping.
 
 ## Manual and assistive checks
 
 - **Keyboard** — skip link is the first tab stop with a visible 2px focus
   outline; Enter moves focus to `main#main-content`; header, navigation,
-  content, and theme toggle follow a logical tab order; Enter toggles the
-  theme and updates the accessible name. The command palette trigger is in the
-  header tab order, `Ctrl`/`Cmd`+`K` opens it from the page, focus starts in
+  content, and theme toggle follow a logical tab order; Enter/Space toggles
+  the theme and updates the accessible name. The command palette trigger is in
+  the header tab order, `Ctrl`/`Cmd`+`K` opens it from the page, focus starts in
   the search combobox, Arrow keys and Home/End move the active option, Enter
   runs it, Tab cycles inside the dialog, and Escape returns focus to the
-  invoking control.
+  invoking control. On `/`, the pause button is keyboard operable, announces
+  "Visual effects paused." / "Visual effects active." via `role="status"`, and
+  is absent on non-home / reduced-motion views.
 - **Screen reader** — Orca 50.2 with `speech-dispatcher` under isolated
-  Xvfb/D-Bus audited representative templates on 2026-12-18:
-  - `/` announces the page title, 12 landmarks, 16 headings, and 43 unvisited
-    links; skip link moves to main content; banner and navigation (`Primary`
-    list with Work, Contact, GitHub) are named; theme toggle announces
-    "Current theme: dark. Switch to light theme." and after Enter "Current
-    theme: light. Switch to dark theme."
-  - Command palette opens as "Command palette", exposes the search combobox
-    label/instructions, announces "38 commands available" and the named
-    "Commands" list with 38 items, and Escape returns focus to the previous
-    control.
-  - `/work` announces 12 landmarks, 38 headings, 105 unvisited links, and
-    heading 1 "Work".
-  - `/work/afritrade-os` announces 10 landmarks, 4 headings, and 19 unvisited
-    links.
-  - `/work/blockchain-development-resources` announces 15 landmarks, 14
-    headings, 5 tables, and 85 unvisited links.
-  - Raw speech output stays in ignored
-    `.artifacts/verification/orca-speech.txt` and
-    `.artifacts/verification/orca-palette-speech.txt`.
-- **Contrast** — computed CSS token pairs pass WCAG AA in both themes; axe
-  color-contrast scans pass all 31 routes and the open command palette in both
-  themes; rendered dark and light surfaces (including palette screenshots at
-  desktop, 390px, and 320px) were visually reviewed.
+  Xvfb/D-Bus audited representative Phase 2 templates on 2026-12-18 (raw
+  speech in ignored `.artifacts/verification/orca-speech.txt` and
+  `.artifacts/verification/orca-palette-speech.txt`). Phase 3 retains semantic
+  SSR headings/landmarks, keeps canvas text-free/aria-hidden, and adds the
+  announced pause control (`aria-label` switch + `role="status"` live text
+  verified in automated tests). A fresh manual Orca pass of the new
+  pause/resume announcement is still pending (see Deferred verification).
+- **Contrast** — computed token pairs and axe scans pass in both themes;
+  frame-sampled worst-case contrast over the live scene passes in both themes
+  (see artifact above); scrim/card/header surfaces are opaque or ≥88% scrimmed;
+  palette/heavy shadows removed in favor of borders and opaque surfaces.
+- **Theme** — system-first default plus persisted toggle; manual toggle and OS
+  color-scheme changes recolor CSS tokens and live scene uniforms in both
+  directions without reload or scene disposal.
 - **Reduced motion** — `prefers-reduced-motion: reduce` yields near-zero
-  transition durations and `scroll-behavior: auto`; theme changes complete
-  immediately and native scrolling remains usable.
+  transitions, `scroll-behavior: auto`, zero-GPU poster, no Three/GSAP/Lenis
+  lazy download, and live OS toggling disposes a running scene/motion layer to
+  the poster without reload.
+- **Touch targets / reflow / zoom** — 44px minimum on all routes and palette;
+  320px width (400% zoom equivalent at 1280px) and 200% text resize produce no
+  horizontal scroll, no out-of-viewport elements, and no clipped heading/CTA
+  ancestors.
+- **Forced colors / contrast preference** — `forced-colors: active` keeps 2px
+  solid focus outlines, control borders, and 44px targets visible;
+  `prefers-contrast: more` preserves AA token contrast and focus outline;
+  verified in separate tests.
+- **Focus not obscured** — header is non-sticky (`position: static`); every
+  visible focusable control on `/`, `/work`, and `/work/afritrade-os` is in the
+  viewport and hit-testable at its center after native focus scrolling.
 
 ## Deferred verification
 
-- 4× CPU mobile LCP/INP/CLS measurement of the spatial hero remains pending;
-  the committed suite measures compressed transfer sizes only.
+- 4× CPU mobile INP and rAF frame-interval p95 sign-off on a dedicated,
+  uncontended hardware-GPU host (the committed trace test and artifact exist;
+  current headless SwiftShader/shared-desktop measurements are
+  environment-limited as documented above). Budgets stay unchanged; dedicated
+  sign-off remains unchecked in `docs/features.md`.
+- Manual Orca screen-reader pass of the new Phase 3 pause/resume announcement
+  (name change + `role="status"` live text) and manual visual review of live
+  forced-colors / `prefers-contrast` states; automated keyboard/ARIA/axe/
+  forced-colors/contrast-preference checks pass.
 - Any additional modal/dialog surface added later needs its own focus-trap,
   Escape-close, and focus-return verification; the command palette is the only
   modal surface currently implemented.
 
-## Documented spatial trade-offs
+## Documented trade-offs and test harness notes
 
-- Three.js chunks are identified by content because Turbopack hashes chunk
-  filenames. The home assertion requires a non-zero Three.js transfer whenever
-  a canvas rendered, so a renamed identifier fails loudly instead of passing
-  vacuously.
+- Three.js/TSL, GSAP/ScrollTrigger, and Lenis chunks are identified by content
+  because Turbopack hashes chunk filenames; classifier signatures include
+  `virtual-scroll`/`lenis-smooth`/`lenis-stopped` so application code containing
+  only `data-lenis-prevent` is not misclassified as Lenis. `forceFastNetwork`
+  pins `navigator.connection` to 4g for GPU/motion tests because Chromium's
+  Network Information API intermittently estimates 3g (a legitimate zero-GPU
+  condition).
+- `playwright.config.ts` requests host GPU via
+  `--enable-gpu --ignore-gpu-blocklist --enable-webgl`; without a host GPU the
+  browser falls back to SwiftShader and software rasterization dominates
+  frame/event timing.
 - A lost rendering context is disposed and reported; restoration
-  (`webglcontextrestored`) is not attempted, and the next tier or the zero-GPU
-  experience takes over.
-- Scene colors read the active theme's CSS tokens at scene start; toggling the
-  theme while the scene is mounted does not recolor the live canvas.
-- The rotating canvas has no in-page pause control. The OS reduced-motion
-  preference is honored live (the scene is disposed as soon as it changes),
-  which is the documented mechanism for stopping the motion.
+  (`webglcontextrestored`) is not attempted and the next tier or zero-GPU
+  poster takes over.
+- Scene output uses 8-bit `UnsignedByteType` output buffers with
+  luminance-clamped token colours; mobile skips MSAA and bloom; the procedural
+  core uses `MeshBasicNodeMaterial`; semantic nodes (originals, forks, case
+  studies incl. D2i discovery treatment, categories) are never reduced by
+  tier.
+- The 4× CPU trace's LCP element is the SSR `.hero-lead` paragraph inside
+  `.hero-copy` (largest text block on mobile), not `h1`. The approved spec
+  assumed `h1`; making the single-line `Hiram Simiyu` h1 the largest mobile
+  text block would require ~2× the documented display scale and push hero copy
+  below the first viewport, so no layout was contorted to game LCP. The test
+  asserts the exact SSR hero text candidate is `H1` or `P.hero-lead` inside
+  `.hero-copy`, never an image/canvas/poster; this wording discrepancy needs
+  owner reconciliation if strict `h1` wording is required.
+- The command palette shell paints immediately and populates the 38 command
+  options and Lenis overlay stop on the next animation frame so the dialog
+  responds within the interaction frame; `aria-activedescendant` is withheld
+  until options exist so ARIA never points at a missing element. Focus trap and
+  scroll lock behave the same.
+- `tests/helpers.ts` resolves lazy app code via library content signatures,
+  lazy SpatialHero wrapper markers, and Next's
+  `.next/server/app/page/react-loadable-manifest.json`, and each budget test
+  asserts separate non-zero Three/TSL, GSAP/Lenis, and lazy-app transfers. The
+  script download helper throws on fetch failure; missing signatures fail the
+  per-library assertions loudly.
+- The spatial runtime tracks an active-instance token so superseded async
+  starts/disposals cannot clobber newer state, reads visibility live, applies
+  the current palette before first render, hides the canvas/restores the poster
+  at chapter 3, and retries plain RenderPipeline when bloom construction (tested)
+  or first render throws.
+- Visual/reflow/zoom/theme/contrast tests use the live scene on the `/` route;
+  `tests/experience.spec.ts` also reviews static screenshots to catch visual
+  regressions outside automated assertions.

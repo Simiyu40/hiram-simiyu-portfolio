@@ -109,6 +109,15 @@ function detectWebgpuAdapter(): Promise<boolean> {
  * immediately so the spatial renderer can claim a graphics context slot.
  */
 let webgl2Available: boolean | null = null;
+let rendererFailedThisSession = false;
+
+/**
+ * Records a renderer failure for the rest of this page session so a later
+ * remount does not re-import Three.js on an already-failed graphics stack.
+ */
+export function reportSpatialRendererFailure(): void {
+  rendererFailedThisSession = true;
+}
 
 function detectWebgl2Available(): boolean {
   if (webgl2Available !== null) return webgl2Available;
@@ -138,7 +147,7 @@ function detectWebgl2Available(): boolean {
 export async function resolveSpatialTier(): Promise<SpatialTier> {
   const prefersReducedMotion = detectPrefersReducedMotion();
   const connection = detectConnection();
-  if (isForcedZeroGpu(prefersReducedMotion, connection)) {
+  if (isForcedZeroGpu(prefersReducedMotion, connection) || rendererFailedThisSession) {
     return "zero-gpu";
   }
   if (await detectWebgpuAdapter()) {

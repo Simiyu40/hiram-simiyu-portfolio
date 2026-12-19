@@ -112,27 +112,55 @@ Before Phase 2 sign-off:
    WebGL post-processing) or legacy `three` entry point appears in application
    source.
 
-## Current baseline (spatial hero implemented)
+## Current baseline (Phase 3 "Evidence Lattice")
 
-- The isolated spatial island is implemented under `src/components/spatial/`:
-  eligibility gate before any Three.js import, lazy `WebGPU`/`WebGL 2` scene
-  imports, shared `three/webgpu` + `three/tsl` runtime with `RenderPipeline`,
-  zero-GPU SVG/CSS fallback, DPR caps (1.5 mobile / 2.0 desktop),
-  IntersectionObserver and visibility pause, and full disposal.
-- `npm run build` on 2026-12-18 (Next.js 16.5.3, Turbopack) prerendered `/`,
-  `/_not-found`, `/icon.svg`, `/work`, and 29 `/work/[slug]` routes.
-- Critical-shell and lazy-tier measurement on 2026-12-18 used the committed
-  `tests/performance.spec.ts` suite against production `npm run start`, gzip, a
-  390×844 viewport, and cold Playwright contexts on all 31 routes. Three.js
-  chunks are identified by content (Turbopack hashes their filenames) and
-  excluded from the critical shell, which measured **158.7–175.9 KB compressed**
-  per route (`/` 164.2 KB; `/work` 167.0 KB), below the 250 KB budget. The home
-  route's lazy 3D tier measured **227.3 KB compressed**, below the 800 KB
-  mobile budget; every other route loaded **0 bytes** of the 3D tier.
-- The reduced-motion test asserts zero-GPU selection with no Three.js chunk
-  request and no canvas. No route made a remote runtime request.
-- 4× CPU LCP/INP/CLS measurement remains deferred; the committed suite is a
-  transfer-size check, not a full Web Vitals sign-off.
+- The home experience is two isolated lazy client islands (`spatial/**` scene
+  using `three/webgpu` + `three/tsl` + `RenderPipeline`/`BloomNode`, and
+  home-only `motion/**` using GSAP + ScrollTrigger + Lenis) inside the
+  server-rendered `ExperienceBand`; non-home routes use CSS-only art direction.
+- `npm run build` (Next.js 16.5.3, Turbopack) prerenders `/`, `/_not-found`,
+  `/icon.svg`, `/work`, and 29 `/work/[slug]` routes.
+- The committed `tests/performance.spec.ts` measures cold-context gzip transfer
+  across all 31 routes including same-origin fonts; content-identified
+  Three/TSL, GSAP/ScrollTrigger, and Lenis chunks plus content-classified /
+  manifest-declared lazy app wrapper chunks/CSS are excluded from the critical
+  shell and budgeted as the home-only lazy tier. The suite writes
+  `.artifacts/verification/critical-shell.json`.
+- Phase 3 slice 2/3 verification: critical shell measured **≤221.3 KB gzipped**
+  across all 31 routes (250 KB budget; home 210.4 KB, `/work` 212.5 KB); home lazy tier measured **≈284 KiB
+  compressed transfer** (Three/TSL chunk + GSAP/ScrollTrigger/Lenis/motion
+  chunk + lazy SpatialHero wrapper chunk), under the 800 KB mobile and
+  2.5 MB desktop budgets; every
+  non-home route loaded **0 bytes** of the lazy tier; zero-GPU/reduced-motion
+  loaded no Three/GSAP/Lenis chunk. The GPU project verifies DPR within
+  `[1.0, cap]`, semantics summary binding, pause/disposal, no-bloom retry, and
+  the lazy budgets.
+- Phase 3 slice 5 certifies accessibility/reflow/contrast/theme/pause/no-JS and
+  records the 4× CPU mobile trace in `tests/experience.spec.ts` →
+  `.artifacts/verification/web-vitals.json`. **Environment limitation:** the
+  default Playwright headless browser on a host without a usable GPU falls back
+  to SwiftShader software WebGL, where full-viewport canvas fill is
+  CPU-emulated and frame/event next-paint latency is not representative.
+  `playwright.config.ts` therefore requests host GPU acceleration
+  (`--enable-gpu --ignore-gpu-blocklist --enable-webgl`) when available and
+  Chromium falls back to SwiftShader otherwise. Even with the Mesa Intel UHD
+  GPU on the shared 4-core development desktop, host load average 7–16 makes a
+  blank-page control click take 64–112 ms under CDP 4× CPU throttling, so the
+  trace records environment-limited runs instead of claiming a clean budget
+  sign-off. The cleanest earlier hardware run observed LCP 660 ms, CLS 0.0044,
+  INP 320 ms, and frame p95 50 ms; INP/frame budgets therefore remain missed
+  or unverified under 4× CPU (4× CPU trace LCP element is SSR `.hero-lead`
+  text inside `.hero-copy`, not an image/canvas). LCP/INP/CLS/frame caps
+  strictly enforce only when the trace's hardware renderer + blank-page
+  control baseline are healthy (rAF p50 ≤18.5 ms, p95 ≤21 ms, control click median ≤56 ms, 1-minute host load ≤0.75 per CPU),
+  with a second attempt when a healthy run transiently misses; a healthy
+  failing run is preserved for assertion and never replaced by an unhealthy
+  retry, while an unhealthy host is recorded once. On a dedicated/uncontended hardware GPU host the same test asserts
+  LCP ≤2.0 s, INP ≤150 ms, CLS ≤0.05, and frame p95 ≤33 ms without changing
+  budgets.
+- Frame-sampled contrast artifact `.artifacts/verification/contrast-frames.json`
+  (4 frames × 2 themes × hero and case-study regions with live scene): lowest
+  worst-case ratios 9.18 (dark) and 5.43 (light), both above 4.5:1.
 
 ## Required quality gates
 

@@ -3,8 +3,9 @@ import { expect, test } from "@playwright/test";
 import { experienceSceneSpec } from "../src/data/experience";
 import {
   forceFastNetwork,
+  measureLazyTierTransfer,
   readResourceSizes,
-  spatialTransferBytes,
+  type LazyTierBreakdown,
 } from "./helpers";
 
 /**
@@ -250,6 +251,30 @@ test("renders with a capped DPR, publishes the verified scene summary, pauses wh
   await page.waitForTimeout(300);
   expect(await drawCount(page)).toBeGreaterThan(drawsPausedStart);
 
+  // Chapter 3 (private deployments, outside the band) suspends to the
+  // poster only: no rAF draws, canvas hidden, poster restored to full opacity.
+  await page.locator("#private-work").scrollIntoViewIfNeeded();
+  await expect(scene).toHaveAttribute("data-scene-suspended", "true");
+  await expect
+    .poll(() =>
+      canvas.evaluate((element) => getComputedStyle(element).visibility),
+    )
+    .toBe("hidden");
+  await expect
+    .poll(() =>
+      page
+        .locator(".experience-poster")
+        .evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity)),
+    )
+    .toBeGreaterThan(0.9);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(scene).not.toHaveAttribute("data-scene-suspended", "true");
+  await expect
+    .poll(() =>
+      canvas.evaluate((element) => getComputedStyle(element).visibility),
+    )
+    .toBe("visible");
+
   await page.evaluate(() => {
     (window as unknown as { __spatialCanvas: Element | null }).__spatialCanvas =
       document.querySelector(".spatial-scene canvas");
@@ -274,6 +299,21 @@ test("renders with a capped DPR, publishes the verified scene summary, pauses wh
   const drawsAfterNavigation = await drawCount(page);
   await page.waitForTimeout(400);
   expect(await drawCount(page)).toBe(drawsAfterNavigation);
+
+  // Repeated mount/unmount leaves exactly one canvas and rendering resumes.
+  await page.locator('header a[href="/"]').first().click();
+  await page.waitForURL(`${BASE_URL}/`);
+  await expect(page.locator(".spatial-scene canvas")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator(".spatial-scene")).toHaveAttribute(
+    "data-scene-state",
+    "ready",
+  );
+  await expect(page.locator("canvas")).toHaveCount(1);
+  await expect
+    .poll(() => drawCount(page))
+    .toBeGreaterThan(drawsAfterNavigation);
 
   expect(
     { pageErrors, requestFailures },
@@ -336,7 +376,7 @@ test("a reduced-motion change disposes the running scene to the poster", async (
 test.describe("desktop bloom tier", () => {
   test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
-  test("a forced bloom failure retries once without bloom and keeps rendering", async ({
+  test("a forced bloom construction failure retries once without bloom and keeps rendering", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -348,8 +388,9 @@ test.describe("desktop bloom tier", () => {
 
     await instrumentGraphics(page);
     await page.addInitScript(() => {
-      (window as unknown as { __hiramForceBloomFailure?: boolean })
-        .__hiramForceBloomFailure = true;
+      (
+        window as unknown as { __hiramForceBloomFailure?: string }
+      ).__hiramForceBloomFailure = "construct";
     });
     await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
 
@@ -387,7 +428,7 @@ const DESKTOP_LAZY_3D_BUDGET_BYTES = 2.5 * 1024 * 1024;
 async function measureLazyTier(
   page: import("@playwright/test").Page,
   request: import("@playwright/test").APIRequestContext,
-): Promise<number> {
+): Promise<LazyTierBreakdown> {
   const requestUrls: string[] = [];
   page.on("request", (req) => requestUrls.push(req.url()));
 
@@ -402,21 +443,37 @@ async function measureLazyTier(
   ).toHaveAttribute("data-scene-state", "ready");
 
   const resources = await readResourceSizes(page);
-  return spatialTransferBytes(request, requestUrls, resources.resources);
+  return measureLazyTierTransfer(
+    request,
+    requestUrls,
+    resources.resources,
+  );
+}
+
+function expectLazyTierComplete(breakdown: LazyTierBreakdown): void {
+  expect(
+    breakdown.threeBytes,
+    `Three.js/TSL transfer missing from lazy tier: ${JSON.stringify(breakdown)}`,
+  ).toBeGreaterThan(0);
+  expect(
+    breakdown.motionBytes,
+    `GSAP/Lenis transfer missing from lazy tier: ${JSON.stringify(breakdown)}`,
+  ).toBeGreaterThan(0);
+  expect(
+    breakdown.lazyAppBytes,
+    `manifest-declared lazy app chunk missing: ${JSON.stringify(breakdown)}`,
+  ).toBeGreaterThan(0);
 }
 
 test("mobile lazy 3D tier stays within 800 KB gzipped", async ({
   page,
   request,
 }) => {
-  const spatialBytes = await measureLazyTier(page, request);
+  const breakdown = await measureLazyTier(page, request);
+  expectLazyTierComplete(breakdown);
   expect(
-    spatialBytes,
-    "a rendered canvas must account for Three.js transfer",
-  ).toBeGreaterThan(0);
-  expect(
-    spatialBytes,
-    `mobile lazy 3D tier is ${spatialBytes} bytes`,
+    breakdown.totalBytes,
+    `mobile lazy 3D tier is ${breakdown.totalBytes} bytes: ${JSON.stringify(breakdown)}`,
   ).toBeLessThanOrEqual(MOBILE_LAZY_3D_BUDGET_BYTES);
 });
 
@@ -429,14 +486,11 @@ test("desktop lazy 3D tier stays within 2.5 MB gzipped", async ({
   });
   const page = await context.newPage();
   try {
-    const spatialBytes = await measureLazyTier(page, request);
+    const breakdown = await measureLazyTier(page, request);
+    expectLazyTierComplete(breakdown);
     expect(
-      spatialBytes,
-      "a rendered canvas must account for Three.js transfer",
-    ).toBeGreaterThan(0);
-    expect(
-      spatialBytes,
-      `desktop lazy 3D tier is ${spatialBytes} bytes`,
+      breakdown.totalBytes,
+      `desktop lazy 3D tier is ${breakdown.totalBytes} bytes: ${JSON.stringify(breakdown)}`,
     ).toBeLessThanOrEqual(DESKTOP_LAZY_3D_BUDGET_BYTES);
   } finally {
     await context.close();

@@ -118,9 +118,14 @@ test("application source respects banned API, rendering, and privacy boundaries"
   const spatialPathPrefix = "src/components/spatial/";
   const motionPathPrefix = "src/components/motion/";
   const serverEligibilityImporters: string[] = [];
+  const serverStateImporters: string[] = [];
 
   const isThreeSpecifier = (specifier: string): boolean =>
     specifier === "three" || specifier.startsWith("three/");
+  const isApprovedThreeSpecifier = (specifier: string): boolean =>
+    specifier === "three/webgpu" ||
+    specifier === "three/tsl" ||
+    specifier === "three/addons/tsl/display/BloomNode.js";
   const isGsapSpecifier = (specifier: string): boolean =>
     specifier === "gsap" || specifier.startsWith("gsap/");
   const isLenisSpecifier = (specifier: string): boolean =>
@@ -133,9 +138,16 @@ test("application source respects banned API, rendering, and privacy boundaries"
     );
     const isClientModule = /^\s*["']use client["']/m.test(text);
     for (const specifier of importSpecifiers) {
-      // Three.js/TSL is allowed only inside src/components/spatial/**.
-      if (isThreeSpecifier(specifier) && !file.startsWith(spatialPathPrefix)) {
-        bannedImports.push(`${file}: ${specifier}`);
+      // Three.js/TSL is allowed only inside src/components/spatial/**, and
+      // even there only the approved webgpu/tsl/BloomNode entry points (never
+      // legacy bare "three" or arbitrary addons).
+      if (isThreeSpecifier(specifier)) {
+        if (!isApprovedThreeSpecifier(specifier)) {
+          bannedImports.push(`${file}: unapproved Three entry ${specifier}`);
+        }
+        if (!file.startsWith(spatialPathPrefix)) {
+          bannedImports.push(`${file}: ${specifier}`);
+        }
       }
       // GSAP/Lenis (including subpaths) is allowed only inside
       // src/components/motion/**.
@@ -167,12 +179,16 @@ test("application source respects banned API, rendering, and privacy boundaries"
         ) {
           spatialImporters.push(`${file}: ${specifier}`);
         }
-        if (
-          allowedEligibility &&
-          !isClientModule
-        ) {
+        if (allowedEligibility && !isClientModule) {
           serverEligibilityImporters.push(`${file}: ${specifier}`);
         }
+      }
+      if (
+        (specifier === "@/lib/experience-state" ||
+          /(?:^|\/)experience-state(?:\.ts)?$/.test(specifier)) &&
+        !isClientModule
+      ) {
+        serverStateImporters.push(`${file}: ${specifier}`);
       }
     }
     const apiMatches = text.match(/\b(?:EffectComposer|Clock|renderAsync)\b/g);
@@ -190,6 +206,7 @@ test("application source respects banned API, rendering, and privacy boundaries"
   expect(privacyMatches).toEqual([]);
   expect(spatialImporters).toEqual([]);
   expect(serverEligibilityImporters).toEqual([]);
+  expect(serverStateImporters).toEqual([]);
 
   // No source module outside the spatial island imports Three.js/TSL, and
   // none outside the motion island imports GSAP/Lenis.
@@ -208,6 +225,41 @@ test("application source respects banned API, rendering, and privacy boundaries"
   expect(
     motionImporters.every((file) => file.startsWith(motionPathPrefix)),
   ).toBe(true);
+
+  // Clients render scene summary attributes exclusively from the verified
+  // scene descriptor, never hard-coded counts.
+  const runtimeSource = fs.readFileSync(
+    "src/components/spatial/spatial-scene-runtime.ts",
+    "utf8",
+  );
+  for (const key of [
+    "repositories",
+    "originals",
+    "forks",
+    "caseStudies",
+    "categories",
+  ] as const) {
+    expect(runtimeSource).toContain(`spec.summary.${key}`);
+  }
+  expect(runtimeSource).toContain("spec.summary.caseStudyStates");
+  expect(runtimeSource).toContain("spec.summary.d2iTreatment");
+  expect(runtimeSource).not.toMatch(
+    /dataset\.scene(?:Repositories|Originals|Forks|CaseStudies|Categories)\s*=\s*["'`]?\d/,
+  );
+
+  // `/work` and `/work/[slug]` are CSS-only art direction: no client motion
+  // or GPU imports in their route/detail modules.
+  for (const workFile of [
+    path.join("src", "app", "work", "page.tsx"),
+    path.join("src", "app", "work", "[slug]", "page.tsx"),
+    path.join("src", "components", "case-study-detail.tsx"),
+    path.join("src", "components", "repository-detail.tsx"),
+  ]) {
+    const text = fs.readFileSync(workFile, "utf8");
+    expect(text, `${workFile} must stay CSS-only`).not.toMatch(
+      /from\s+["'](?:three|gsap|lenis)|SpatialHero|MotionEnhancement|spatial\/|motion\//,
+    );
+  }
 
   // Shared client state/scene modules are framework-free and never import
   // rendering or motion libraries.
@@ -247,6 +299,7 @@ test("application source respects banned API, rendering, and privacy boundaries"
     path.join("src", "components", "spatial", "SpatialHero.tsx"),
     path.join("src", "components", "spatial", "WebGLScene.tsx"),
     path.join("src", "components", "spatial", "WebGPUScene.tsx"),
+    path.join("src", "components", "spatial", "spatial-scene-runtime.ts"),
     path.join("src", "components", "spatial", "spatial-scene.tsx"),
     path.join("src", "components", "theme-toggle.tsx"),
     path.join("src", "lib", "experience-state.ts"),

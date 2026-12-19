@@ -168,6 +168,68 @@ test("adaptive pixel ratio only steps down after a sustained breach and never be
   expect(effectivePixelRatio(capped, 3)).toBe(2);
 });
 
+test("adaptive pixel ratio resets its observation window after an idle gap", () => {
+  let state = createAdaptivePixelRatio({
+    cap: 1.5,
+    windowMs: 1000,
+    maxFrameIntervalMs: 33,
+    step: 0.25,
+    minSamples: 6,
+  });
+  // Brief early spikes do not step down.
+  for (let index = 0; index < 4; index += 1) {
+    state = nextAdaptivePixelRatio(state, index * 10, 60);
+  }
+  expect(state.ratio).toBe(1.5);
+  // A long idle gap (tab hidden / paused) discards the old window.
+  let timestamp = 5000;
+  state = nextAdaptivePixelRatio(state, timestamp, 60);
+  expect(state.ratio).toBe(1.5);
+  expect(state.samples).toHaveLength(1);
+  // A few resumed frames over <1s keep the ratio unchanged even though the
+  // original windowStart was long ago.
+  for (let index = 0; index < 5; index += 1) {
+    timestamp += 10;
+    state = nextAdaptivePixelRatio(state, timestamp, 60);
+  }
+  expect(state.ratio).toBe(1.5);
+  // Only a full sustained observation window above budget steps the ratio.
+  for (let index = 0; index < 100; index += 1) {
+    timestamp += 20;
+    state = nextAdaptivePixelRatio(state, timestamp, 60);
+    if (state.ratio < 1.5) break;
+  }
+  expect(state.ratio).toBeLessThan(1.5);
+  expect(state.ratio).toBeGreaterThanOrEqual(1);
+
+  // Healthy reset (empty samples) followed by a long idle gap must also start
+  // a fresh window: one resumed spike cannot step the ratio down.
+  let healthy = createAdaptivePixelRatio({
+    cap: 1.5,
+    windowMs: 1000,
+    maxFrameIntervalMs: 33,
+    step: 0.25,
+    minSamples: 6,
+  });
+  let time = 0;
+  healthy = nextAdaptivePixelRatio(healthy, time, 16);
+  for (let index = 0; index < 100; index += 1) {
+    time += 16;
+    healthy = nextAdaptivePixelRatio(healthy, time, 16);
+    if (healthy.samples.length === 0) break;
+  }
+  expect(healthy.ratio).toBe(1.5);
+  expect(healthy.samples).toHaveLength(0);
+  const afterIdle = healthy.windowStart ?? time;
+  let resumed = nextAdaptivePixelRatio(healthy, afterIdle + 3000, 60);
+  expect(resumed.ratio).toBe(1.5);
+  expect(resumed.samples).toHaveLength(1);
+  for (let index = 0; index < 5; index += 1) {
+    resumed = nextAdaptivePixelRatio(resumed, afterIdle + 3000 + (index + 1) * 10, 60);
+  }
+  expect(resumed.ratio).toBe(1.5);
+});
+
 test("scene builder derives the semantic lattice from verified portfolio data", () => {
   const data: ExperienceSceneData = {
     repositories: repositoryProjects.map((repository) => ({
@@ -293,7 +355,9 @@ test("home wraps the band in the server band and lazily mounts the scene island"
     "src/components/experience-scene-mount.tsx",
     "utf8",
   );
-  expect(mountText).toContain("ssr: false");
+  expect(mountText).toContain("resolveSpatialTier");
+  expect(mountText).toContain('import("./spatial/SpatialHero")');
+  expect(mountText).toContain("[data-experience-band]");
   expect(mountText).not.toContain("three");
 });
 
