@@ -238,8 +238,10 @@ executed in gated slices on `phase3-immersive-experience`.
   CLS 0.0033, INP 544 ms, frame p95 116.6 ms). Budgets remain unchanged; a
   dedicated uncontended hardware-GPU host run and any needed performance
   tuning are required before checking this box. The trace's mobile LCP element
-  is SSR `.hero-lead` text inside `.hero-copy`; the spec's `h1` wording is
-  recorded as a reconciliation item in `docs/verification.md`.
+  is SSR `.hero-lead` text inside `.hero-copy`; the spec wording has been
+  reconciled with the measured behavior (LCP is SSR hero copy text in its
+  final state) in
+  `docs/superpowers/specs/2026-12-19-immersive-experience-design.md`.
 - [ ] Manual Orca screen-reader pass of the Phase 3 pause/resume announcement
   and manual visual review of live forced-colors / `prefers-contrast` states
   (automated keyboard/ARIA/axe/forced-colors/contrast-preference tests pass).

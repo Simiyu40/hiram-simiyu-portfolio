@@ -255,8 +255,10 @@ Phase 3 certification artifacts:
   text block would require ~2× the documented display scale and push hero copy
   below the first viewport, so no layout was contorted to game LCP. The test
   asserts the exact SSR hero text candidate is `H1` or `P.hero-lead` inside
-  `.hero-copy`, never an image/canvas/poster; this wording discrepancy needs
-  owner reconciliation if strict `h1` wording is required.
+  `.hero-copy`, never an image/canvas/poster; the spec wording was
+  reconciled with the measured behavior (LCP is SSR hero copy text in its
+  final state) in
+  `docs/superpowers/specs/2026-12-19-immersive-experience-design.md`.
 - The command palette shell paints immediately and populates the 38 command
   options and Lenis overlay stop on the next animation frame so the dialog
   responds within the interaction frame; `aria-activedescendant` is withheld

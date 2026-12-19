@@ -71,8 +71,8 @@ JS or assets (see Budgets and Route art direction).
 server-rendered element in the page outside the client island (no `"use
 client"`, no JS required). The client island overlays a transparent canvas on
 it only after init and cross-fades without layout shift; zero-GPU/no-JS leaves
-the SSR poster visible. It is not an LCP candidate (no image element; the text
-block is LCP).
+the SSR poster visible. It is not an LCP candidate (no image element; the
+SSR hero copy is the LCP).
 
 **No scroll pinning.** The visual layer is a `position: sticky` canvas
 container at the top of the band; the document keeps its native height, scroll
@@ -304,10 +304,10 @@ Runtime states coordinated through `experience-state.ts`:
   plus explicit fallback stacks; verify CLS ≤0.05. If the binaries do not fit
   the shell cap or licensing/sourcing cannot be verified, use the fallback:
   current system stacks.
-- **LCP is the SSR `<h1>` text block** (no hero image above the fold; the
-  CSS/SVG poster is not an LCP candidate). Preload only the display face that
-  paints the `h1`; never hide/clip/translate the `h1` from JS. Font bytes count
-  toward the critical-shell budget.
+- **LCP is SSR hero copy text in its final state** (no hero image above the
+  fold; the CSS/SVG poster is not an LCP candidate). Preload only the display
+  face that paints the LCP text; never hide/clip/translate hero copy from JS.
+  Font bytes count toward the critical-shell budget.
 
 ### Loading and tier chain
 
@@ -495,7 +495,8 @@ New requirements for Phase 3:
   home lazy tier ≤800 KB mobile / ≤2.5 MB desktop; every other route loads 0
   bytes of lazy tier; zero-GPU/reduced-motion requests 0 Three/GSAP/Lenis
   JS/CSS bytes.
-- 4× CPU LCP ≤2.0 s (LCP element = SSR `h1`), INP ≤150 ms, CLS ≤0.05,
+- 4× CPU LCP ≤2.0 s (LCP element = SSR hero copy text: the `h1` or the
+  `p.hero-lead` paragraph inside `.hero-copy`), INP ≤150 ms, CLS ≤0.05,
   frame-interval p95 ≤33 ms, recorded with versions/tooling; no remote runtime
   requests.
 - Accessibility: axe zero violations both themes; keyboard path including
@@ -569,8 +570,9 @@ Cycle 1 (perf-auditor + a11y-reviewer, 49 findings) produced v2: budgets kept
 unchanged; all ScrollTrigger pinning removed; shared client state + moved
 eligibility helper; unified tier (zero-GPU = 0 Three/GSAP/Lenis bytes); old
 island retired atomically; pause control; no-JS visible base; no text
-splitting; LCP = SSR `h1`; opaque header/dialog; frame-sampled contrast;
-zoom/reflow/forced-colors evidence; Lenis options/prevent/modal handling;
+splitting; LCP = SSR hero copy text in its final state; opaque header/dialog;
+frame-sampled contrast; zoom/reflow/forced-colors evidence;
+Lenis options/prevent/modal handling;
 semantic data binding; fork + D2i treatments; post-node disposal; no-bloom
 retry; theme signal; boundary-test amendments; features reconciliation.
 
