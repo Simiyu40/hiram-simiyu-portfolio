@@ -18,9 +18,12 @@
 
   --color-line: color-mix(in srgb, var(--color-border) 38%, transparent);
   --color-panel-tint: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+  --color-scrim: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  --color-scrim-strong: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  --color-grid: color-mix(in srgb, var(--color-border) 14%, transparent);
 
-  --font-display: ui-serif, Georgia, "Times New Roman", serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 6px;
@@ -30,6 +33,9 @@
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-state: 150ms;
+  --duration-reveal: 240ms;
+  --duration-cue: 480ms;
+  --duration-scene: 900ms;
   --measure: 44rem;
   --gutter: 1rem;
 }
@@ -130,7 +136,8 @@ h4,
 h5,
 h6 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 400;
+  line-height: 1.08;
   letter-spacing: -0.015em;
   color: var(--color-text);
 }
@@ -1825,6 +1832,189 @@ h5.card-title {
   .lang-meta {
     grid-column: 2;
     text-align: left;
+  }
+}
+
+/* Phase 3 design-language refresh (additive) */
+
+.site-header {
+  position: static;
+  z-index: 20;
+  background: var(--color-bg);
+}
+
+.hero-title {
+  font-size: clamp(3.25rem, 9vw, 8.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.page-title {
+  font-size: clamp(2.75rem, 8vw, 6.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.detail-header .page-title {
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  line-height: 1.02;
+}
+
+.section-head h2 {
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.page-header {
+  position: relative;
+  padding-block: clamp(2.75rem, 7vw, 5.5rem) 0;
+  background:
+    radial-gradient(
+      ellipse 80% 140% at 88% 0%,
+      color-mix(in srgb, var(--color-accent) 16%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(
+      90deg,
+      var(--color-grid) 1px,
+      transparent 1px
+    );
+  background-size: auto, 4rem 100%;
+}
+
+.page-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-accent),
+    transparent
+  );
+  opacity: 0.55;
+}
+
+.work-header .page-title {
+  font-size: clamp(3.5rem, 12vw, 9rem);
+  line-height: 0.92;
+}
+
+.work-header-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: end;
+}
+
+.work-header-side {
+  padding-block: 0.5rem;
+}
+
+.detail-header {
+  position: relative;
+  max-width: 64rem;
+  padding-block: clamp(0.5rem, 2vw, 1.5rem) 0.5rem;
+}
+
+.detail-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1.25rem;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    var(--color-accent),
+    color-mix(in srgb, var(--color-accent) 15%, transparent)
+  );
+  opacity: 0.8;
+}
+
+.case-card:focus-within,
+.repo-card:focus-within,
+.area-card:focus-within {
+  border-color: var(--color-accent);
+}
+
+.case-card .card-title,
+.repo-card .card-title {
+  line-height: 1.12;
+}
+
+.cards-reveal-ready .card {
+  transition:
+    transform var(--duration-reveal) var(--ease),
+    border-color var(--duration-state) var(--ease),
+    background-color var(--duration-state) var(--ease),
+    opacity var(--duration-reveal) var(--ease);
+}
+
+.site-footer {
+  background:
+    linear-gradient(
+      180deg,
+      var(--color-surface),
+      color-mix(in srgb, var(--color-surface) 82%, var(--color-bg))
+    );
+}
+
+.footer-name {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  color: var(--color-accent);
+}
+
+/* Hand-authored Lenis integration rules (no lenis.css import). The motion
+   island is home-only and progressive; these classes are inert without it. */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
+/* Below-fold reveal blocks are fully visible in the base state. The motion
+   layer opt-in flag only ever applies after successful initialisation. */
+
+[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+html[data-motion-ready="true"] [data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(1rem);
+}
+
+html[data-motion-ready="true"] [data-reveal="in"] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 900px) {
+  .work-header-grid {
+    grid-template-columns: 1fr;
   }
 }
 

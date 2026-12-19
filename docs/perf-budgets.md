@@ -2,18 +2,22 @@
 
 Hard budgets for the Hiram Simiyu portfolio. A failing budget blocks merge; do
 not weaken a gate or source check to make a change pass. The current build
-contains semantic SSR project pages and the isolated lazy spatial island, but
-no GSAP, Lenis, or external 3D assets, so the lazy-3D budgets apply to the
-spatial island's Three.js chunk.
+contains semantic SSR project pages and the isolated lazy home experience
+(GPU scene + GSAP/ScrollTrigger/Lenis motion layer), with no external 3D
+assets.
 
 ## Budget summary
 
 | Tier | Scope | Budget (compressed) |
 | --- | --- | --- |
-| Critical SSR shell | Initial HTML, critical CSS, and core JS for a route; no Three.js/TSL or lazy 3D assets | **≤ 250 KB** |
-| Mobile lazy-3D tier | Additional compressed assets after critical shell on mobile | **≤ 800 KB** |
-| Desktop lazy-3D tier | Additional compressed assets after critical shell on desktop | **≤ 2.5 MB** |
-| Zero-GPU fallback | No Three.js/TSL/3D asset download; SVG/CSS experience only | **0 bytes** of Three.js/3D assets |
+| Critical SSR shell | Initial HTML, critical CSS, core JS, and same-origin fonts loaded for initial render; no Three.js/TSL, GSAP/Lenis, or lazy assets | **≤ 250 KB** |
+| Mobile lazy immersive tier | Additional compressed assets after critical shell on mobile, **home only**: Three.js + TSL addons + GSAP/ScrollTrigger + Lenis + app code | **≤ 800 KB** |
+| Desktop lazy immersive tier | Additional compressed assets after critical shell on desktop, **home only** | **≤ 2.5 MB** |
+| Zero-GPU fallback | No Three.js/TSL, GSAP, or Lenis JS/CSS download; SVG/CSS poster only | **0 bytes** |
+
+Non-home routes (`/work`, `/work/[slug]`, `/_not-found`) must load **0 bytes**
+of the home-only lazy immersive tier; full-viewport art direction on those
+routes is CSS-only.
 
 Compressed means the transfer size served over HTTP with gzip or Brotli. If
 serving compression is disabled in a test environment, measure compressed
@@ -42,15 +46,23 @@ Additional rendering caps:
 ## Critical-path isolation rules
 
 - The root layout, route shell, editorial content, navigation, and case-study
-  prose must not import `three`, `three/webgpu`, `three/tsl`, GSAP scene code,
-  or spatial assets.
-- The spatial hero is one isolated lazy client island. Load its module
-  only after shell hydration and only when the runtime qualifies for the 3D
-  tier.
+  prose must not import `three`, `three/webgpu`, `three/tsl`, GSAP, Lenis, GSAP
+  scene code, or spatial assets. Only thin client mount wrappers dynamically
+  import the islands.
+- Only `src/components/spatial/**` may import `three/webgpu`, `three/tsl`, or
+  approved `three/addons/tsl/*` display nodes. Only
+  `src/components/motion/**` may import `gsap`, `gsap/*`, `lenis`, or
+  `lenis/*`. Shared `src/lib/` modules import none of these libraries.
+- The home experience is two isolated lazy client islands (GPU scene and
+  motion). Load their modules only after shell hydration, only on `/`, only
+  when the band approaches the viewport, and only when the unified runtime
+  eligibility check passes. Non-home routes never request them.
 - All meaningful identity, project, case-study, and contact copy is semantic
-  HTML in the server response. No essential copy lives only in canvas, WebGL,
-  SVG-only graphics, or client-only components.
-- No Three.js/TSL or lazy 3D assets in initial HTML, critical CSS, or core JS.
+  HTML in the server response. The server-rendered poster is outside the client
+  island. No essential copy lives only in canvas, WebGL, SVG-only graphics, or
+  client-only components.
+- No Three.js/TSL, GSAP/Lenis JS/CSS, or lazy assets in initial HTML, critical
+  CSS, or core JS.
 
 ## Fallback decision tree
 

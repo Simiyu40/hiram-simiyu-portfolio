@@ -93,8 +93,53 @@ export async function scriptContents(
   return scripts;
 }
 
+export type ScriptClassification = "three" | "gsap" | "lenis" | "application";
+
+export function classifyScript(text: string): ScriptClassification {
+  if (
+    text.includes("WebGPURenderer") ||
+    text.includes("TorusKnotGeometry") ||
+    text.includes("RenderPipeline") ||
+    text.includes("BloomNode") ||
+    text.includes("MeshStandardNodeMaterial")
+  ) {
+    return "three";
+  }
+  if (
+    text.includes("ScrollTrigger") ||
+    (text.includes("gsap") && text.includes("lagSmoothing")) ||
+    text.includes("gsap.ticker")
+  ) {
+    return "gsap";
+  }
+  if (
+    text.includes("Lenis") ||
+    text.includes("lenis-stopped") ||
+    text.includes("lenis-prevent")
+  ) {
+    return "lenis";
+  }
+  return "application";
+}
+
 export function isSpatialScript(text: string): boolean {
-  return text.includes("WebGPURenderer") || text.includes("TorusKnotGeometry");
+  return classifyScript(text) === "three";
+}
+
+export function isLazyTierScript(text: string): boolean {
+  return classifyScript(text) !== "application";
+}
+
+export async function lazyTierUrls(
+  request: import("@playwright/test").APIRequestContext,
+  requestUrls: readonly string[],
+): Promise<Set<string>> {
+  const scripts = await scriptContents(request, requestUrls);
+  return new Set(
+    Array.from(scripts.entries())
+      .filter(([, text]) => isLazyTierScript(text))
+      .map(([url]) => url),
+  );
 }
 
 export interface ResourceSize {
@@ -107,16 +152,13 @@ export async function spatialTransferBytes(
   requestUrls: readonly string[],
   resources: readonly ResourceSize[],
 ): Promise<number> {
-  const scripts = await scriptContents(request, requestUrls);
-  const spatialUrls = new Set(
-    Array.from(scripts.entries())
-      .filter(([, text]) => isSpatialScript(text))
-      .map(([url]) => url),
-  );
+  const spatialUrls = await lazyTierUrls(request, requestUrls);
   return resources
     .filter((resource) => spatialUrls.has(resource.url))
     .reduce((sum, resource) => sum + resource.transferSize, 0);
 }
+
+export const lazyTierTransferBytes = spatialTransferBytes;
 
 export async function readResourceSizes(
   page: import("@playwright/test").Page,
@@ -124,6 +166,7 @@ export async function readResourceSizes(
   document: number;
   css: number;
   js: number;
+  fonts: number;
   other: number;
   resources: ResourceSize[];
 }> {
@@ -136,6 +179,7 @@ export async function readResourceSizes(
     ) as PerformanceResourceTiming[];
     let css = 0;
     let js = 0;
+    let fonts = 0;
     let other = 0;
 
     for (const resource of resources) {
@@ -144,6 +188,8 @@ export async function readResourceSizes(
         js += resource.transferSize;
       } else if (pathname.endsWith(".css")) {
         css += resource.transferSize;
+      } else if (/\.(?:woff2?|ttf|otf)$/i.test(pathname)) {
+        fonts += resource.transferSize;
       } else {
         other += resource.transferSize;
       }
@@ -153,6 +199,7 @@ export async function readResourceSizes(
       document: navigation?.transferSize ?? 0,
       css,
       js,
+      fonts,
       other,
       resources: resources.map((resource) => ({
         url: resource.name,

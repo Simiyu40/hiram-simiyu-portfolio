@@ -5,9 +5,10 @@ import { expect, test } from "@playwright/test";
 import {
   BASE_URL,
   isThreeAssetRequest,
+  lazyTierTransferBytes,
+  lazyTierUrls,
   readResourceSizes,
   routes,
-  spatialTransferBytes,
 } from "./helpers";
 
 const CRITICAL_SHELL_BUDGET_BYTES = 250 * 1024;
@@ -32,6 +33,7 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
       document: number;
       css: number;
       js: number;
+      fonts: number;
       other: number;
     };
   }> = [];
@@ -52,12 +54,14 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
     const encoding = response?.headers()["content-encoding"] ?? "identity";
 
     const shell = await readResourceSizes(page);
-    const spatialBytes = await spatialTransferBytes(
+    const spatialBytes = await lazyTierTransferBytes(
       request,
       requestUrls,
       shell.resources,
     );
-    const criticalBytes = shell.document + shell.css + shell.js - spatialBytes;
+    const lazyUrls = await lazyTierUrls(request, requestUrls);
+    const criticalBytes =
+      shell.document + shell.css + shell.js + shell.fonts - spatialBytes;
 
     measurements.push({
       route,
@@ -69,9 +73,17 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
         document: shell.document,
         css: shell.css,
         js: shell.js,
+        fonts: shell.fonts,
         other: shell.other,
       },
     });
+
+    if (route !== "/") {
+      expect(
+        lazyUrls.size,
+        `${route} must load zero bytes of the home-only lazy tier`,
+      ).toBe(0);
+    }
 
     expect(
       ["gzip", "br"],

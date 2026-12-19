@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
@@ -6,6 +7,26 @@ import { SiteHeader } from "@/components/site-header";
 import { identity } from "@/data/contact";
 
 import "./globals.css";
+
+const instrumentSerif = localFont({
+  src: "./fonts/InstrumentSerif-Regular-latin.woff2",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+  variable: "--font-instrument-serif",
+  adjustFontFallback: "Times New Roman",
+  preload: true,
+});
+
+const spaceGrotesk = localFont({
+  src: "./fonts/SpaceGrotesk-Variable-latin.woff2",
+  weight: "300 700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-space-grotesk",
+  adjustFontFallback: "Arial",
+  preload: false,
+});
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem("hiram-theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t)}}catch(e){}})();`;
 
@@ -28,7 +49,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      className={`${instrumentSerif.variable} ${spaceGrotesk.variable}`}
+      lang="en"
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

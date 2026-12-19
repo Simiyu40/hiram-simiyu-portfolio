@@ -8,32 +8,49 @@ must agree; if they conflict, stop and reconcile before adding behavior.
 
 Phase 1 governance, pinned foundation, verified data ingestion, the minimal
 SSR shell, semantic SSR editorial pages, the accessible command palette, the
-design-token component system, and the approved isolated lazy spatial hero
-are implemented:
+design-token component system, the approved isolated lazy spatial hero, and the
+approved Phase 3 immersive experience ("The Evidence Lattice") are implemented:
 
-- `src/app/layout.tsx` — root metadata, skip link, header/footer, and pre-paint
-  stored-theme initialization.
-- `src/app/page.tsx` — identity home with primary `/work` CTA, verified
-  snapshot facts, case studies, featured original repositories, category
-  counts, private-deployment disclosure, the lazy spatial hero mount, and
-  contact channels.
+- `src/app/layout.tsx` — root metadata, self-hosted OFL fonts (`next/font/local`),
+  skip link, header/footer, and pre-paint stored-theme initialization.
+- `src/app/page.tsx` — identity home inside the experience band: full-viewport
+  hero with server-rendered evidence poster, primary `/work` CTA, verified
+  snapshot facts, selected case studies, featured original repositories,
+  repository category counts, server-rendered chapter data attributes, the
+  lazy spatial island and lazy motion island mounts, then private-deployment
+  disclosure and contact channels outside the band.
 - `src/app/work/page.tsx` — `/work` index of 3 case-study records and all 26
-  public repositories grouped by reviewed category.
+  public repositories grouped by reviewed category, CSS-only art direction.
 - `src/app/work/[slug]/page.tsx` — 29 statically generated detail routes (3
   case studies + 26 repositories) with case-study proof status and repository
-  records.
+  records, CSS-only title/progress art direction.
 - `src/components/command-palette.tsx` and `src/components/site-header.tsx` —
   header trigger and `Ctrl`/`Cmd`+`K` dialog with searchable commands derived
   from verified pages, case studies, repositories, contact channels, and the
-  theme action; focus trapping, Escape close, focus return, and scroll lock.
-- `src/components/spatial/**` — the single spatial hero island: eligibility
-  decision, lazy scene imports, WebGPU and forced-WebGL 2 scenes over one
-  shared runtime, zero-GPU SVG/CSS fallback, and full disposal.
+  theme action; focus trapping, Escape close, focus return, scroll lock, and
+  `overlayOpen` coordination with Lenis; header hosts the home-only pause
+  control.
+- `src/components/experience-band.tsx`, `src/components/experience-poster.tsx` —
+  server-rendered experience band structure, chapter data attributes, and the
+  zero-GPU/no-JS poster (outside the client island).
+- `src/components/spatial/**` — the only Three.js/TSL island: tier hook,
+  lazy scene imports, WebGPU and forced-WebGL 2 scenes over one shared runtime,
+  data-bound semantic lattice from `experience-scene-spec.ts`, optional
+  `BloomNode` post with no-bloom retry, adaptive DPR, zero-GPU poster fallback,
+  and full disposal including post nodes.
+- `src/components/motion/**` — the only GSAP/Lenis island (home only): chapter/
+  progress/reveal choreography without pinning, progressive Lenis integration
+  with `[data-lenis-prevent]`, overlay pause, live reduced-motion teardown, and
+  cleanup.
 - `src/app/not-found.tsx`, `src/app/icon.svg`, `src/app/globals.css` — 404,
-  icon, and theme/palette/spatial tokens and layout.
+  icon, OFL font declarations, theme/palette/experience/layout rules, and
+  hand-authored Lenis class rules.
+- `src/lib/spatial-eligibility.ts`, `src/lib/experience-state.ts`,
+  `src/lib/experience-scene-spec.ts`, `src/lib/adaptive-pixel-ratio.ts` —
+  client-only tier resolver, framework-free client state store, pure scene spec
+  builder, and pure adaptive DPR controller (none import Three/GSAP/Lenis).
 
-No sandbox or GSAP/Lenis enhancement exists yet. Those remain Phase 2+ items
-requiring approval.
+No sandbox, backend, CMS, or unapproved Phase 3+ item exists yet.
 
 ## Pinned stack
 
@@ -50,8 +67,8 @@ explicit approval and a full verification run.
 | `tailwindcss` / `@tailwindcss/postcss` | `4.3.5` | Styling |
 | `postcss` | `8.5.35` | CSS pipeline |
 | `three` / `@types/three` | `0.187.0` | Isolated WebGPU/TSL spatial island |
-| `gsap` | `3.15.1` | Optional isolated animation enhancement |
-| `lenis` | `1.3.31` | Optional progressive smooth-scroll enhancement |
+| `gsap` | `3.15.1` | Isolated home-only animation/ScrollTrigger layer |
+| `lenis` | `1.3.31` | Isolated home-only progressive smooth-scroll layer |
 | `lucide-react` | `1.94.0` | Icons |
 | `clsx` | `2.1.1` | Conditional class names |
 | `tailwind-merge` | `3.7.3` | Tailwind class conflict resolution |
@@ -97,9 +114,24 @@ import {
   MeshStandardNodeMaterial,
   MeshBasicNodeMaterial,
   MeshPhysicalNodeMaterial,
+  InstancedMesh,
 } from "three/webgpu";
-import { Fn, color, float, vec2, vec3, vec4, uniform, texture, uv, mix, smoothstep } from "three/tsl";
+import { Fn, color, float, vec2, vec3, vec4, uniform, texture, uv, mix, smoothstep, pass, time, sin } from "three/tsl";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
 ```
+
+The motion layer (`src/components/motion/**` only) imports `gsap`,
+`gsap/ScrollTrigger`, and `lenis`. It does not import `lenis/dist/lenis.css`;
+the required Lenis base/class rules are hand-authored in `src/app/globals.css`
+so zero-GPU mode never requests a Lenis-named CSS asset.
+
+Verified r187 post-processing symbols (2026-12-19): `bloom(node, strength,
+radius, threshold)` is a named export of `three/addons/tsl/display/BloomNode.js`
+and returns a `BloomNode` with `dispose()`; `RenderPipeline.dispose()` does not
+dispose a `BloomNode`, so teardown disposes the bloom node explicitly. The
+forced WebGL 2 path verifies `InstancedMesh` + TSL node materials render in the
+GPU project and retries once with a plain `pass(scene, camera)` pipeline if
+bloom construction/first render throws.
 
 Runtime export check against installed build (2026-12-18): `three/webgpu`
 exposes `WebGPURenderer` and `RenderPipeline` as functions/classes and 637
@@ -156,17 +188,25 @@ exports total. `@types/three/build/three.webgpu.d.ts` re-exports
 
 ## Rendering boundaries
 
-1. All meaningful content is semantic SSR HTML.
-2. The spatial hero is one lazy isolated client island, dynamically
-   imported only after the shell and only when runtime eligibility passes.
+1. All meaningful content is semantic SSR HTML; the server-rendered poster is
+   outside the client island and visible without JS.
+2. The home route has two lazy isolated client islands (GPU scene and motion)
+   dynamically imported only after the shell and only when unified runtime
+   eligibility passes; non-home routes never request either lazy tier.
 3. Renderer selection: prefer WebGPU (`WebGPURenderer`), fall back to WebGL 2
-   with `forceWebGL: true`, and fall back to a zero-GPU SVG/CSS experience with
-   **no Three.js download** when reduced motion, Save-Data, slow network,
-   blocked context, or renderer failure requires it.
-4. DPR caps ≤1.5 mobile / ≤2.0 desktop; pause off-screen and while hidden;
-   dispose all GPU resources, observers, frame handles, and listeners on
-   unmount.
-5. Budgets and measurement protocol live in `docs/perf-budgets.md`.
+   with `forceWebGL: true` (retrying once without bloom on post-processing
+   failure), and fall back to a zero-GPU SVG/CSS poster with **no Three.js,
+   GSAP, or Lenis JS/CSS download** when reduced motion, Save-Data, slow
+   network, blocked context, renderer failure, or non-home route requires it.
+4. DPR caps ≤1.5 mobile / ≤2.0 desktop with a pure adaptive controller never
+   going below 1.0; pause off-screen, while hidden, on private chapter, and
+   on user pause; dispose all GPU resources (including `BloomNode`),
+   observers, frame handles, and listeners on unmount.
+5. `src/lib/experience-state.ts` is the only bridge between the motion and
+   GPU islands; script and editorial shells reference only thin client mount
+   wrappers that dynamically import the islands, never static Three/GSAP/Lenis
+   imports.
+6. Budgets and measurement protocol live in `docs/perf-budgets.md`.
 
 ## Module boundaries and current structure
 
@@ -188,27 +228,40 @@ src/
     cards.tsx
     case-study-detail.tsx
     command-palette.tsx  # client island: palette trigger, combobox, modal dialog
+    experience-band.tsx  # server band wrapper + chapter data attributes
+    experience-poster.tsx # server-rendered zero-GPU/no-JS poster
+    experience-scene-mount.tsx # thin client wrapper: dynamic spatial island
+    motion-enhancement-mount.tsx # thin client wrapper: dynamic motion island (home only)
+    motion-pause-control.tsx # client pause/resume control (home motion only)
     language-breakdown.tsx
     markdown-content.tsx
     repository-detail.tsx
     site-footer.tsx
     site-header.tsx      # server component building verified palette commands
     theme-toggle.tsx     # client island: persisted theme switch
-    spatial/             # the only modules allowed to import three/webgpu or three/tsl
-      spatial-eligibility.ts   # tier decision rule and GPU fall-through chain
+    spatial/             # only modules allowed to import three/webgpu, three/tsl, addons
+      spatial-eligibility.ts   # (moved to src/lib) re-export compatibility only if needed
       spatial-fallback.tsx     # zero-GPU SVG/CSS composition
       spatial-scene-runtime.ts # shared WebGPU/WebGL2 scene, loop control, disposal
-      SpatialHero.tsx          # tier state, lazy scene import, fallback rendering
+      SpatialHero.tsx          # scene tier state, lazy scene import, summary attrs
       SpatialHeroMount.tsx     # client wrapper: next/dynamic with ssr: false
       WebGLScene.tsx           # forced-WebGL 2 scene (forceWebGL: true)
       WebGPUScene.tsx          # preferred WebGPU scene
+    motion/              # only modules allowed to import gsap, gsap/*, lenis, lenis/*
+      MotionEnhancement.tsx    # home-only GSAP/ScrollTrigger + Lenis controller
+      MotionEnhancementMount.tsx # next/dynamic (ssr: false) gated by tier
+      reveal.ts                # below-fold block reveal helpers (no splitting)
   data/
     contact.ts            # canonical identity/contact + CTA
     portfolio.ts          # typed access to verified snapshot and case studies
     github-snapshot.json  # generated; never hand-edit
   lib/
+    adaptive-pixel-ratio.ts # pure adaptive DPR controller
+    experience-state.ts  # "use client" framework-free state store
+    experience-scene-spec.ts # pure isomorphic scene data builder
     format.ts
     presentation.ts
+    spatial-eligibility.ts # "use client" tier decision + GPU chain
 scripts/
   sync-portfolio-data.mjs # npm run audit:github
   audit-live-sites.mjs    # npm run audit:sites
@@ -219,6 +272,9 @@ tests/
   interaction.spec.ts
   performance.spec.ts
   routes.spec.ts
+  spatial.spec.ts
+  spatial-gpu.spec.ts
+  experience.spec.ts     # Phase 3 scene/motion/pause/theme/reflow checks
 playwright.config.ts      # committed npm run test:site suite
 docs/
   architecture.md
@@ -227,12 +283,17 @@ docs/
   perf-budgets.md
   site-audit.md
   verification.md
+  superpowers/
+    specs/
+    plans/
 ```
 
-Reserved Phase 2+ boundaries (not yet implemented):
+Reserved Phase 3+ boundaries (not yet implemented):
 
 - `src/content/**` — optional long-form case-study prose modules, still sourced
   from `src/data/portfolio.ts` facts.
+- No additional GPU scene or GSAP/Lenis import outside the home experience
+  band without a new approved spec.
 
 ## Data sources and workflows
 

@@ -10,8 +10,10 @@
 
 ## Scope and phase discipline
 
-- Phase 1 governance and verified data are complete. The approved Phase 2 increments are implemented: semantic SSR home, `/work` index, 29 `/work/[slug]` case-study/repository pages, design-token themes, an accessible theme toggle, an accessible command palette sourced from verified data, safe recorded-README rendering, provenance labels, an isolated lazy spatial hero (WebGPU → WebGL 2 → zero-GPU), and a committed Playwright/axe verification suite (`npm run test:site`, documented in `docs/verification.md`). No sandbox, GSAP/Lenis enhancement, or other Phase 2+ item may be added without approval.
+- Phase 1 governance and verified data are complete. The approved Phase 2 increments are implemented: semantic SSR home, `/work` index, 29 `/work/[slug]` case-study/repository pages, design-token themes, an accessible theme toggle, an accessible command palette sourced from verified data, safe recorded-README rendering, provenance labels, an isolated lazy spatial hero (WebGPU → WebGL 2 → zero-GPU), and a committed Playwright/axe verification suite (`npm run test:site`, documented in `docs/verification.md`).
+- Phase 3 ("The Evidence Lattice") is approved and implemented on `main` per `docs/superpowers/specs/2026-12-19-immersive-experience-design.md`: home-only experience band (hero → selected case studies → repositories by area + featured repositories), isolated lazy GPU scene v2 (`src/components/spatial/**`) with data-bound semantic nodes, isolated lazy motion layer (`src/components/motion/**`) using pinned GSAP/ScrollTrigger + Lenis, shared client state (`src/lib/experience-state.ts`), browser-only tier resolver (`src/lib/spatial-eligibility.ts`), pure scene spec (`src/lib/experience-scene-spec.ts`), self-hosted OFL fonts, CSS-only art direction on `/work` and `/work/[slug]`, and in-page pause control. No sandbox or other Phase 3+ item may be added without approval. Phase 3 budgets are unchanged from Phase 2.
 - Read `docs/features.md` before working. Do not mark a checkbox complete until its acceptance evidence exists.
+- Module boundary: only `src/components/spatial/**` may import `three/webgpu`, `three/tsl`, or approved `three/addons/tsl/*` display nodes; only `src/components/motion/**` may import `gsap`, `gsap/*`, `lenis`, or `lenis/*`; shared `src/lib/` modules import none of these libraries and are client-only where they touch browser state.
 - Implement smaller verifiable increments. Keep the project type-safe and buildable between increments.
 
 ## Pinned stack
@@ -27,9 +29,9 @@
 - Never use legacy `three` entry points for GPU rendering when the verified `three/webgpu` path is required.
 - All meaningful identity, project, case-study, and contact content must render as semantic HTML on the server.
 - Do not place essential copy inside a canvas, WebGL scene, SVG-only graphic, or client-only component.
-- No Three.js or TSL import may appear in the root layout, route shell, editorial content, navigation, or case-study prose module.
-- The spatial hero is one isolated lazy client island. It must dispose geometry, materials, textures, observers, animation frames, and renderer resources when unmounted.
-- Prefer WebGPU, fall back to WebGL 2 with `forceWebGL: true`, and ship a zero-GPU SVG/CSS experience with **no Three.js download** when reduced motion, Save-Data, slow network, blocked context, or renderer failure requires it.
+- No Three.js, TSL, GSAP, or Lenis import may appear in the root layout, route shell, editorial content, navigation, or case-study prose module. The home route renders one isolated lazy GPU island and one isolated lazy motion island through thin client mount wrappers.
+- The GPU island must dispose geometry, materials, textures, post-processing nodes (including `BloomNode`), observers, animation frames, and renderer resources when unmounted. The motion island must revert GSAP contexts, destroy Lenis, and remove listeners/classes on unmount.
+- Prefer WebGPU, fall back to WebGL 2 with `forceWebGL: true` (retrying once without bloom if post-processing construction/first render fails), and ship a zero-GPU SVG/CSS poster experience with **no Three.js, GSAP, or Lenis download** when reduced motion, Save-Data, slow network, blocked context, renderer failure, or non-home route requires it.
 
 ## Content integrity: zero fabrication
 
@@ -52,16 +54,16 @@
 - Trap focus only inside modal surfaces such as the command palette dialog; Escape must close and return focus.
 - Use touch targets of at least `44px` in both dimensions.
 - Preserve screen-reader text-node separation; never concatenate adjacent grid/flex labels without meaningful spacing or accessible naming.
-- Respect `prefers-reduced-motion: reduce`; no essential state change may depend on animation, pointer velocity, or scroll hijacking.
-- Native scrolling remains authoritative. Smooth scrolling is progressive enhancement only.
+- Respect `prefers-reduced-motion: reduce`; no essential state change may depend on animation, pointer velocity, or scroll hijacking. Provide an in-page keyboard-operable pause control for auto-starting motion on `/`.
+- Native scrolling remains authoritative. Smooth scrolling is progressive enhancement only and must be excluded from modal/nested scroll surfaces and disabled under reduced motion or pause.
 - Verify contrast, keyboard paths, reduced motion, and screen-reader output with Playwright plus manual checks. Automated axe results alone are insufficient.
 
 ## Performance and quality budgets
 
-- Critical SSR shell: **≤250 KB compressed** — initial HTML, critical CSS, and core JS; no Three.js/TSL or lazy 3D assets.
-- Mobile lazy-3D tier: **≤800 KB compressed** in addition to the critical shell.
-- Desktop lazy-3D tier: **≤2.5 MB compressed** in addition to the critical shell.
-- Targets under 4× CPU mobile throttling: **LCP ≤2.0s, INP ≤150ms, CLS ≤0.05**.
+- Critical SSR shell: **≤250 KB compressed** — initial HTML, critical CSS, core JS, and same-origin fonts loaded for initial render; no Three.js/TSL, GSAP/Lenis, or lazy 3D assets.
+- Home-only lazy immersive tier: **≤800 KB compressed** mobile, **≤2.5 MB compressed** desktop — additional assets after the critical shell (Three.js + TSL addons + GSAP/ScrollTrigger + Lenis + app code). Every other route loads **0 bytes** of this tier.
+- Zero-GPU fallback (constrained/reduced-motion/non-home): **0 bytes** of Three.js/TSL, GSAP, or Lenis JS/CSS.
+- Targets under 4× CPU mobile throttling: **LCP ≤2.0s, INP ≤150ms, CLS ≤0.05**; record rAF frame-interval p95 ≤33 ms during throttled scroll. Phase 3 requires this measurement evidence.
 - DPR caps: **≤1.5 mobile, ≤2.0 desktop**. Pause off-screen rendering and rendering while the document is hidden.
 - Use `font-variant-numeric: tabular-nums` on changing numeric data and HUD counters.
 - Required checks: `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:site`, and any applicable source/audit verification. New suppressions such as `@ts-ignore` or `eslint-disable` require review and are not the default fix.
