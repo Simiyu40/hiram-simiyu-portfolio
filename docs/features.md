@@ -190,7 +190,18 @@ executed in gated slices on `phase3-immersive-experience`.
   GPU project and axe in both themes. Critical shell ≤222 KB gzipped across all
   31 routes (250 KB budget) and home lazy tier ~284 KB transfer (mobile 800 KB
   / desktop 2.5 MB budgets).
-- [ ] Route art direction for `/work` and `/work/[slug]` (CSS only, slice 4).
+- [x] **Route art direction for `/work` and `/work/[slug]` (CSS only, slice 4)** —
+  `/work` editorial header with CSS gradient/grid, verified evidence ledger
+  (snapshot date, case-study/repository/original/fork counts from
+  `src/data/`), jump navigation, and CSS-only hover/focus accent transitions
+  on route cards; `/work/[slug]` cinematic SSR title slab with proof/ownership
+  accent tokens (`data-proof-tier="recorded|discovery"`,
+  `data-ownership="original|fork-reference"` using existing accent/border
+  tokens only), CSS-only progress bar animation (disabled under reduced
+  motion) and section-title markers. No JS motion libraries load on these
+  routes; prose/README measure remains `44rem`. Full `npm run test:site`
+  passes 75 tests; screenshots captured under gitignored
+  `.artifacts/verification/screenshots/`.
 - [ ] 4× CPU mobile LCP/INP/CLS and rAF frame-interval p95 certification plus
   frame-sampled contrast, live theme recolor, forced-colors/prefers-contrast,
   400% zoom/200% text/320 px reflow, focus-not-obscured checks, visual

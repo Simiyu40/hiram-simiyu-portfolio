@@ -2101,9 +2101,278 @@ html[data-motion-ready="true"] [data-reveal="in"] {
   transform: none;
 }
 
+/* Phase 3 route art direction (CSS only; no JS motion libraries) */
+
+.work-header {
+  padding-block: clamp(2.5rem, 6vw, 5rem) clamp(1.5rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--color-line);
+  background:
+    radial-gradient(
+      ellipse 55% 95% at 92% 4%,
+      color-mix(in srgb, var(--color-accent) 16%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse 45% 75% at 4% 100%,
+      color-mix(in srgb, var(--color-border) 14%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px),
+    linear-gradient(0deg, var(--color-grid) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    4.5rem 100%,
+    100% 4.5rem;
+}
+
+.page-header.work-header::before {
+  opacity: 0.75;
+}
+
+.work-header-grid {
+  align-items: stretch;
+}
+
+.work-header-main {
+  min-width: 0;
+}
+
+.work-header-side {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-block: 0;
+}
+
+.work-ledger {
+  display: grid;
+  gap: 0.65rem;
+  width: min(100%, 20rem);
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--color-bg) 40%, transparent);
+}
+
+.work-ledger div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.work-ledger div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.work-ledger dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.work-ledger dd {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.work-ledger div:first-child dd {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+/* Detail pages: cinematic title block with CSS-only progress accent. */
+
+.detail-header {
+  max-width: 64rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem)
+    clamp(1.25rem, 3vw, 2.25rem)
+    clamp(1.35rem, 3vw, 2.4rem)
+    clamp(1.5rem, 3.5vw, 2.75rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      ellipse 65% 110% at 94% 0%,
+      color-mix(in srgb, var(--color-accent) 15%, transparent),
+      transparent 64%
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-surface-elevated),
+      var(--color-surface)
+    );
+}
+
+.detail-header::before {
+  inset: 1.15rem auto 1.15rem 0;
+  width: 3px;
+  opacity: 0.85;
+}
+
+.detail-header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-accent) 16%,
+    var(--color-accent) 58%,
+    transparent
+  );
+  opacity: 0.65;
+  transform-origin: left center;
+  pointer-events: none;
+  animation: detail-progress 700ms var(--ease) both;
+}
+
+@keyframes detail-progress {
+  from {
+    transform: scaleX(0.12);
+    opacity: 0.2;
+  }
+
+  to {
+    transform: scaleX(1);
+    opacity: 0.65;
+  }
+}
+
+.detail-header[data-proof-tier="discovery"] {
+  background:
+    radial-gradient(
+      ellipse 65% 110% at 94% 0%,
+      color-mix(in srgb, var(--color-border) 18%, transparent),
+      transparent 64%
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-surface-elevated),
+      var(--color-surface)
+    );
+}
+
+.detail-header[data-proof-tier="discovery"]::before {
+  background: linear-gradient(
+    180deg,
+    var(--color-border),
+    color-mix(in srgb, var(--color-border) 15%, transparent)
+  );
+}
+
+.detail-header[data-proof-tier="discovery"]::after,
+.detail-header[data-ownership="fork-reference"]::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-border) 18%,
+    var(--color-border) 56%,
+    transparent
+  );
+}
+
+.detail-header[data-ownership="fork-reference"] {
+  background:
+    radial-gradient(
+      ellipse 65% 110% at 94% 0%,
+      color-mix(in srgb, var(--color-border) 18%, transparent),
+      transparent 64%
+    ),
+    linear-gradient(
+      180deg,
+      var(--color-surface-elevated),
+      var(--color-surface)
+    );
+}
+
+.detail-header[data-ownership="fork-reference"]::before {
+  background: linear-gradient(
+    180deg,
+    var(--color-border),
+    color-mix(in srgb, var(--color-border) 15%, transparent)
+  );
+}
+
+.detail-section .section-title-sm::before {
+  content: "";
+  display: inline-block;
+  width: 1.4rem;
+  height: 2px;
+  margin-inline-end: 0.6rem;
+  vertical-align: middle;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-accent), transparent);
+}
+
+/* CSS-only hover/focus reveal accents on route cards (base content visible). */
+
+.case-card,
+.repo-card {
+  position: relative;
+}
+
+.case-card::after,
+.repo-card::after {
+  content: "";
+  position: absolute;
+  inset: auto clamp(1.25rem, 2.5vw, 1.75rem) 0;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-accent), transparent);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: left center;
+  transition:
+    opacity var(--duration-state) var(--ease),
+    transform var(--duration-state) var(--ease);
+  pointer-events: none;
+}
+
+.case-card:hover::after,
+.case-card:focus-within::after,
+.repo-card:hover::after,
+.repo-card:focus-within::after {
+  opacity: 0.85;
+  transform: scaleX(1);
+}
+
+.jump-list a:focus-visible {
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+}
+
 @media (max-width: 900px) {
   .work-header-grid {
     grid-template-columns: 1fr;
+  }
+
+  .work-header-side {
+    justify-content: flex-start;
+  }
+
+  .detail-header::after {
+    animation: none;
+    transform: none;
   }
 }
 

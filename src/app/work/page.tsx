@@ -27,15 +27,50 @@ export default function WorkPage() {
 
   return (
     <main id="main-content" tabIndex={-1}>
-      <div className="wrap page-header">
-        <p className="eyebrow">Case studies and repository evidence</p>
-        <h1 className="page-title">Work</h1>
-        <p className="page-lead">
-          {workCounts.caseStudies} audited case-study records and{" "}
-          {workCounts.publicRepositories} public GitHub repositories recorded on{" "}
-          {snapshotDate}. Repository records are grouped by reviewed category;
-          original repositories and fork references are labeled separately.
-        </p>
+      <div className="wrap page-header work-header">
+        <div className="work-header-grid">
+          <div className="work-header-main">
+            <p className="eyebrow">Case studies and repository evidence</p>
+            <h1 className="page-title">Work</h1>
+            <p className="page-lead">
+              {workCounts.caseStudies} audited case-study records and{" "}
+              {workCounts.publicRepositories} public GitHub repositories
+              recorded on {snapshotDate}. Repository records are grouped by
+              reviewed category; original repositories and fork references are
+              labeled separately.
+            </p>
+          </div>
+          <aside
+            aria-label="Recorded evidence summary"
+            className="work-header-side"
+          >
+            <dl className="work-ledger">
+              <div>
+                <dt>Snapshot recorded</dt>
+                <dd>
+                  <time dateTime={githubSnapshotMeta.generatedAt}>
+                    {snapshotDateTime}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>Case-study records</dt>
+                <dd>{workCounts.caseStudies}</dd>
+              </div>
+              <div>
+                <dt>Public repositories</dt>
+                <dd>{workCounts.publicRepositories}</dd>
+              </div>
+              <div>
+                <dt>Original / fork references</dt>
+                <dd>
+                  {workCounts.originalRepositories} /{" "}
+                  {workCounts.forkReferenceRepositories}
+                </dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
         <nav aria-label="On this page" className="jump-nav">
           <ul className="jump-list">
             <li>

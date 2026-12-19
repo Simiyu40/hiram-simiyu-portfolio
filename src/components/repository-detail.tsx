@@ -38,7 +38,10 @@ export function RepositoryDetail({ project }: RepositoryDetailProps) {
 
   return (
     <div className="wrap detail-page">
-      <header className="detail-header">
+      <header
+        className="detail-header"
+        data-ownership={project.isFork ? "fork-reference" : "original"}
+      >
         <Breadcrumbs current={project.name} />
 
         <div className="badge-row">

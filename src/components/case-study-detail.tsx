@@ -15,7 +15,10 @@ export function CaseStudyDetail({ study }: CaseStudyDetailProps) {
 
   return (
     <div className="wrap detail-page">
-      <header className="detail-header">
+      <header
+        className="detail-header"
+        data-proof-tier={verifiedLive ? "recorded" : "discovery"}
+      >
         <Breadcrumbs current={study.title} />
 
         <div className="badge-row">
