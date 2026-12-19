@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { SpatialFallback } from "./SpatialFallback";
-import { getGpuTierChain, resolveSpatialTier } from "./spatial-eligibility";
-import type { GpuSpatialTier, SpatialTier } from "./spatial-eligibility";
+import {
+  resetExperienceRuntime,
+  setExperienceMotionEnabled,
+  setExperienceSceneFailed,
+  setExperienceTier,
+} from "@/lib/experience-state";
+import type { ExperienceSceneSpec } from "@/lib/experience-scene-spec";
+import { getGpuTierChain, resolveSpatialTier } from "@/lib/spatial-eligibility";
+import type { GpuSpatialTier, SpatialTier } from "@/lib/spatial-eligibility";
 import type { SpatialSceneProps } from "./spatial-scene-runtime";
 
 type SceneComponent = (props: SpatialSceneProps) => React.ReactElement | null;
@@ -14,7 +20,7 @@ interface LoadedScene {
   readonly component: SceneComponent;
 }
 
-export function SpatialHero() {
+export function SpatialHero({ spec }: { spec: ExperienceSceneSpec }) {
   const [tier, setTier] = useState<SpatialTier | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<LoadedScene | null>(null);
@@ -26,31 +32,43 @@ export function SpatialHero() {
   const candidate: GpuSpatialTier | undefined = chain[attempt];
 
   // Resolve the tier from real capabilities, and re-evaluate when the
-  // reduced-motion preference changes: motion must stop immediately rather
-  // than at the next navigation.
+  // reduced-motion preference changes: the scene is torn down immediately
+  // rather than waiting for a reload.
   useEffect(() => {
     let cancelled = false;
     resolveSpatialTier()
       .then((resolved) => {
-        if (!cancelled) setTier(resolved);
+        if (cancelled) return;
+        setExperienceTier(resolved);
+        if (resolved === "zero-gpu") {
+          setExperienceMotionEnabled(false);
+        }
+        setTier(resolved);
       })
       .catch(() => {
-        if (!cancelled) setTier("zero-gpu");
+        if (cancelled) return;
+        setExperienceTier("zero-gpu");
+        setExperienceMotionEnabled(false);
+        setTier("zero-gpu");
       });
 
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const handleChange = () => {
-      if (query.matches) setTier("zero-gpu");
+      if (!query.matches) return;
+      setExperienceTier("zero-gpu");
+      setExperienceMotionEnabled(false);
+      setTier("zero-gpu");
     };
     query.addEventListener("change", handleChange);
     return () => {
       cancelled = true;
       query.removeEventListener("change", handleChange);
+      resetExperienceRuntime();
     };
   }, []);
 
-  // Gate the Three.js import on the hero approaching the viewport, so the
-  // lazy tier is never downloaded for users who never scroll to it.
+  // Gate the Three.js import on the experience band approaching the viewport,
+  // so deep links landing below the band do not download the lazy tier.
   useEffect(() => {
     const node = stageRef.current;
     if (!node || isNearViewport) return;
@@ -71,7 +89,11 @@ export function SpatialHero() {
   }, [attempt]);
 
   const handleError = useCallback((error: unknown) => {
-    console.warn("Spatial hero scene failed; advancing the fallback chain", error);
+    console.warn(
+      "Experience scene failed; advancing the fallback chain",
+      error,
+    );
+    setExperienceSceneFailed(true);
     setAttempt((current) => current + 1);
   }, []);
 
@@ -102,7 +124,7 @@ export function SpatialHero() {
   }, [attempt, candidate, handleError, isNearViewport]);
 
   if (!candidate) {
-    return <SpatialFallback />;
+    return null;
   }
 
   const ActiveScene =
@@ -110,15 +132,18 @@ export function SpatialHero() {
   const isReady = readyAttempt === attempt;
 
   return (
-    <div className="spatial-stage" data-spatial-tier={candidate} ref={stageRef}>
-      <div className="spatial-stage-fallback" hidden={isReady}>
-        <SpatialFallback />
-      </div>
+    <div
+      className="spatial-stage"
+      data-scene-ready={isReady ? "true" : "false"}
+      data-scene-tier={candidate}
+      ref={stageRef}
+    >
       {ActiveScene ? (
         <ActiveScene
           key={attempt}
           onError={handleError}
           onReady={handleReady}
+          spec={spec}
         />
       ) : null}
     </div>

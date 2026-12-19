@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { experienceSceneSpec } from "../src/data/experience";
 import { readResourceSizes, spatialTransferBytes } from "./helpers";
 
 /**
@@ -11,7 +12,6 @@ import { readResourceSizes, spatialTransferBytes } from "./helpers";
  */
 
 const BASE_URL = "http://127.0.0.1:4173";
-
 
 /**
  * Removes the WebGPU API (so the tier chain starts at WebGL 2) and counts
@@ -83,7 +83,7 @@ async function waitForSpatialStage(
     .then(() => "stage" as const)
     .catch(async () => {
       const fallbackVisible = await page
-        .locator(".spatial-fallback")
+        .locator(".experience-poster")
         .isVisible()
         .catch(() => false);
       return fallbackVisible ? ("fallback" as const) : ("none" as const);
@@ -114,7 +114,7 @@ test.use({
   deviceScaleFactor: 2,
 });
 
-test("renders with a capped DPR, pauses when hidden, and disposes on navigation", async ({
+test("renders with a capped DPR, publishes the verified scene summary, pauses when hidden, and disposes on navigation", async ({
   page,
 }) => {
   const pageErrors: string[] = [];
@@ -138,13 +138,56 @@ test("renders with a capped DPR, pauses when hidden, and disposes on navigation"
   ).toEqual({ pageErrors: [], requestFailures: [] });
 
   const stage = page.locator(".spatial-stage");
+  const scene = page.locator(".spatial-scene");
   const canvas = page.locator(".spatial-scene canvas");
   await expect(canvas).toBeVisible({ timeout: 20_000 });
-  await expect(stage).toHaveAttribute("data-spatial-tier", "webgl2");
-  await expect(canvas).toHaveAttribute("data-spatial-state", "ready");
-  expect(
-    await page.locator(".spatial-scene").getAttribute("data-spatial-backend"),
-  ).toBe("webgl2");
+  await expect(stage).toHaveAttribute("data-scene-tier", "webgl2");
+  await expect(stage).toHaveAttribute("data-scene-ready", "true");
+  await expect(canvas).toHaveAttribute("data-scene-state", "ready");
+  await expect(scene).toHaveAttribute("data-scene-state", "ready");
+  await expect(scene).toHaveAttribute("data-scene-backend", "webgl2");
+  await expect(scene).toHaveAttribute("data-scene-instancing", "instanced");
+  // Mobile quality tier disables bloom before any frame-time risk.
+  await expect(scene).toHaveAttribute("data-scene-bloom", "off");
+
+  // The scene publishes the exact semantic summary produced by the pure
+  // builder from verified portfolio data.
+  await expect(scene).toHaveAttribute(
+    "data-scene-repositories",
+    String(experienceSceneSpec.summary.repositories),
+  );
+  await expect(scene).toHaveAttribute(
+    "data-scene-originals",
+    String(experienceSceneSpec.summary.originals),
+  );
+  await expect(scene).toHaveAttribute(
+    "data-scene-forks",
+    String(experienceSceneSpec.summary.forks),
+  );
+  await expect(scene).toHaveAttribute(
+    "data-scene-case-studies",
+    String(experienceSceneSpec.summary.caseStudies),
+  );
+  await expect(scene).toHaveAttribute(
+    "data-scene-categories",
+    String(experienceSceneSpec.summary.categories),
+  );
+  await expect(scene).toHaveAttribute(
+    "data-scene-case-study-states",
+    experienceSceneSpec.summary.caseStudyStates,
+  );
+  await expect(scene).toHaveAttribute(
+    "data-scene-d2i-treatment",
+    "discovery-unlit",
+  );
+
+  // The SSR poster stays outside the client island and cross-fades once the
+  // canvas is ready.
+  await expect.poll(async () =>
+    page
+      .locator(".experience-poster")
+      .evaluate((element) => Number.parseFloat(getComputedStyle(element).opacity)),
+  ).toBeLessThan(1);
 
   // deviceScaleFactor is 2 and the viewport is mobile: cap must be 1.5.
   const ratio = await page.evaluate(() => {
@@ -154,7 +197,7 @@ test("renders with a capped DPR, pauses when hidden, and disposes on navigation"
     return element ? element.width / element.clientWidth : null;
   });
   expect(ratio).not.toBeNull();
-  expect(ratio ?? 0).toBeGreaterThan(1);
+  expect(ratio ?? 0).toBeGreaterThanOrEqual(1);
   expect(ratio ?? 0).toBeLessThanOrEqual(1.5);
 
   const drawsBefore = await drawCount(page);
@@ -196,19 +239,28 @@ test("renders with a capped DPR, pauses when hidden, and disposes on navigation"
       window as unknown as { __spatialCanvas: HTMLCanvasElement | null }
     ).__spatialCanvas;
     return {
-      state: element?.dataset.spatialState ?? null,
+      state: element?.dataset.sceneState ?? null,
       connected: element?.isConnected ?? null,
     };
   });
   expect(disposal.state).toBe("disposed");
   expect(disposal.connected).toBe(false);
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.locator(".experience-band")).toHaveCount(0);
 
   const drawsAfterNavigation = await drawCount(page);
   await page.waitForTimeout(400);
   expect(await drawCount(page)).toBe(drawsAfterNavigation);
+
+  expect(
+    { pageErrors, requestFailures },
+    "no runtime errors during the lifecycle",
+  ).toEqual({ pageErrors: [], requestFailures: [] });
 });
 
-test("a reduced-motion change disposes the running scene", async ({ page }) => {
+test("a reduced-motion change disposes the running scene to the poster", async ({
+  page,
+}) => {
   await instrumentGraphics(page);
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   await waitForSpatialStage(page);
@@ -218,11 +270,60 @@ test("a reduced-motion change disposes the running scene", async ({ page }) => {
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".spatial-scene canvas")).toHaveCount(0);
-  await expect(page.locator(".spatial-fallback")).toBeVisible();
+  await expect(page.locator(".spatial-stage")).toHaveCount(0);
+  await expect(page.locator(".experience-poster")).toBeVisible();
 
   const draws = await drawCount(page);
   await page.waitForTimeout(400);
   expect(await drawCount(page)).toBe(draws);
+});
+
+test.describe("desktop bloom tier", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+
+  test("a forced bloom failure retries once without bloom and keeps rendering", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleMessages: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message.slice(0, 300)));
+    page.on("console", (message) =>
+      consoleMessages.push(`${message.type()}: ${message.text().slice(0, 200)}`),
+    );
+
+    await instrumentGraphics(page);
+    await page.addInitScript(() => {
+      (window as unknown as { __hiramForceBloomFailure?: boolean })
+        .__hiramForceBloomFailure = true;
+    });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+
+    await waitForSpatialStage(page, consoleMessages);
+    const scene = page.locator(".spatial-scene");
+    const canvas = page.locator(".spatial-scene canvas");
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    await expect(canvas).toHaveAttribute("data-scene-state", "ready");
+    await expect(scene).toHaveAttribute("data-scene-state", "ready");
+    await expect(scene).toHaveAttribute("data-scene-backend", "webgl2");
+    await expect(scene).toHaveAttribute("data-scene-bloom", "off");
+    await expect(scene).toHaveAttribute("data-scene-retried-bloom", "true");
+
+    const drawsBefore = await drawCount(page);
+    await page.waitForTimeout(500);
+    expect(await drawCount(page)).toBeGreaterThan(drawsBefore);
+
+    // Desktop deviceScaleFactor is 1: DPR stays within [1.0, 2.0].
+    const ratio = await page.evaluate(() => {
+      const element = document.querySelector<HTMLCanvasElement>(
+        ".spatial-scene canvas",
+      );
+      return element ? element.width / element.clientWidth : null;
+    });
+    expect(ratio ?? 0).toBeGreaterThanOrEqual(1);
+    expect(ratio ?? 0).toBeLessThanOrEqual(2);
+
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 const MOBILE_LAZY_3D_BUDGET_BYTES = 800 * 1024;
@@ -240,6 +341,9 @@ async function measureLazyTier(
   await expect(page.locator(".spatial-scene canvas")).toBeVisible({
     timeout: 20_000,
   });
+  await expect(
+    page.locator(".spatial-scene canvas"),
+  ).toHaveAttribute("data-scene-state", "ready");
 
   const resources = await readResourceSizes(page);
   return spatialTransferBytes(request, requestUrls, resources.resources);

@@ -2,10 +2,26 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 
 import {
+  createAdaptivePixelRatio,
+  effectivePixelRatio,
+  nextAdaptivePixelRatio,
+} from "../src/lib/adaptive-pixel-ratio";
+import {
+  buildExperienceSceneSpec,
+  type ExperienceSceneData,
+} from "../src/lib/experience-scene-spec";
+import {
   getGpuTierChain,
   getSpatialTier,
   isForcedZeroGpu,
-} from "../src/components/spatial/spatial-eligibility";
+} from "../src/lib/spatial-eligibility";
+import {
+  flagshipCaseStudies,
+  projectsByCategory,
+  repositoryProjects,
+  workCounts,
+} from "../src/data/portfolio";
+import { categorySections } from "../src/lib/presentation";
 
 /**
  * Turbopack chunk names are hashed, so Three.js chunks are identified by
@@ -34,7 +50,14 @@ async function scriptRequests(
 }
 
 function isSpatialScript(text: string): boolean {
-  return text.includes("WebGPURenderer") || text.includes("TorusKnotGeometry");
+  return (
+    text.includes("WebGPURenderer") ||
+    text.includes("RenderPipeline") ||
+    text.includes("BloomNode") ||
+    text.includes("InstancedMesh") ||
+    text.includes("IcosahedronGeometry") ||
+    text.includes("OctahedronGeometry")
+  );
 }
 
 const BASE_URL = "http://127.0.0.1:4173";
@@ -104,20 +127,170 @@ test("GPU tier fall-through chain ends in the zero-GPU experience", () => {
   expect(getGpuTierChain("zero-gpu")).toEqual([]);
 });
 
-test("zero-gpu fallback source contains no Three.js imports", () => {
+test("adaptive pixel ratio only steps down after a sustained breach and never below 1.0", () => {
+  let state = createAdaptivePixelRatio({
+    cap: 1.5,
+    windowMs: 1000,
+    maxFrameIntervalMs: 33,
+    step: 0.25,
+    minSamples: 6,
+  });
+  expect(state.ratio).toBe(1.5);
+
+  // Brief spike: not enough elapsed time / samples for a sustained breach.
+  for (let index = 0; index < 4; index += 1) {
+    state = nextAdaptivePixelRatio(state, index * 16, 60);
+  }
+  expect(state.ratio).toBe(1.5);
+
+  // Sustained breach over at least a 1s window with enough samples.
+  let timestamp = 1000;
+  for (let index = 0; index < 12; index += 1) {
+    state = nextAdaptivePixelRatio(state, timestamp, 60);
+    timestamp += 60;
+  }
+  expect(state.ratio).toBeLessThan(1.5);
+  expect(state.ratio).toBeGreaterThanOrEqual(1);
+
+  // Repeated sustained breaches stop at the hard floor of 1.0.
+  for (let round = 0; round < 6; round += 1) {
+    for (let index = 0; index < 24; index += 1) {
+      state = nextAdaptivePixelRatio(state, timestamp, 60);
+      timestamp += 60;
+    }
+  }
+  expect(state.ratio).toBe(1);
+
+  // Effective ratio respects the device pixel ratio and the tier cap.
+  const capped = createAdaptivePixelRatio({ cap: 2, initialRatio: 2 });
+  expect(effectivePixelRatio(capped, 1)).toBe(1);
+  expect(effectivePixelRatio(capped, 1.5)).toBe(1.5);
+  expect(effectivePixelRatio(capped, 3)).toBe(2);
+});
+
+test("scene builder derives the semantic lattice from verified portfolio data", () => {
+  const data: ExperienceSceneData = {
+    repositories: repositoryProjects.map((repository) => ({
+      id: String(repository.id),
+      name: repository.name,
+      category: repository.category,
+      ownership: repository.ownership,
+    })),
+    caseStudies: flagshipCaseStudies.map((study) => ({
+      id: study.id,
+      slug: study.slug,
+      title: study.title,
+      proofStatus: study.proofStatus,
+      verification: study.verification,
+    })),
+    categories: categorySections.map((section) => ({
+      category: section.category,
+      count: projectsByCategory[section.category].length,
+    })),
+  };
+
+  const spec = buildExperienceSceneSpec(data);
+  const repeat = buildExperienceSceneSpec(data);
+  expect(spec).toEqual(repeat);
+
+  expect(spec.summary.repositories).toBe(workCounts.publicRepositories);
+  expect(spec.summary.repositories).toBe(26);
+  expect(spec.summary.originals).toBe(10);
+  expect(spec.summary.forks).toBe(16);
+  expect(spec.summary.originals + spec.summary.forks).toBe(
+    spec.summary.repositories,
+  );
+  expect(spec.summary.caseStudies).toBe(3);
+  expect(spec.summary.categories).toBe(categorySections.length);
+  expect(spec.summary.categories).toBe(3);
+
+  expect(spec.nodes.repositories).toHaveLength(26);
+  expect(spec.nodes.caseStudies).toHaveLength(3);
+  expect(spec.nodes.clusters).toHaveLength(3);
+
+  const expectedCounts = categorySections.map(
+    (section) => projectsByCategory[section.category].length,
+  );
+  expect(spec.nodes.clusters.map((cluster) => cluster.count)).toEqual(
+    expectedCounts,
+  );
+  expect(spec.nodes.clusters.map((cluster) => cluster.category)).toEqual(
+    categorySections.map((section) => section.category),
+  );
+
+  const originals = spec.nodes.repositories.filter(
+    (node) => node.ownership === "original",
+  );
+  const forks = spec.nodes.repositories.filter(
+    (node) => node.ownership === "fork-reference",
+  );
+  expect(originals).toHaveLength(10);
+  expect(forks).toHaveLength(16);
+  expect(originals.every((node) => node.scale === 1)).toBe(true);
+  expect(forks.every((node) => node.scale === 0.72 && node.opacity < 0.6)).toBe(
+    true,
+  );
+  expect(
+    spec.nodes.repositories.every((node, index) =>
+      index === 0 ? true : node.id !== spec.nodes.repositories[index - 1]?.id,
+    ),
+  ).toBe(true);
+
+  const d2i = spec.nodes.caseStudies.find(
+    (node) => node.slug === "d2i-school-management-system",
+  );
+  expect(d2i).toBeDefined();
+  expect(d2i?.proofStatus).toBe("In Discovery");
+  expect(d2i?.verification).toBe("unreachable");
+  expect(d2i?.proofEligible).toBe(false);
+  expect(d2i?.treatment).toBe("discovery-unlit");
+  expect(spec.summary.d2iTreatment).toBe("discovery-unlit");
+  expect(spec.summary.caseStudyStates).toContain(
+    "d2i-school-management-system=in-discovery:unreachable:discovery-unlit",
+  );
+
+  const recorded = spec.nodes.caseStudies.filter(
+    (node) => node.treatment === "recorded",
+  );
+  expect(recorded).toHaveLength(2);
+  expect(recorded.every((node) => node.proofEligible)).toBe(true);
+
+  // Mismatched counts must fail loudly instead of fabricating clusters.
+  expect(() =>
+    buildExperienceSceneSpec({
+      ...data,
+      categories: data.categories.map((category, index) =>
+        index === 0 ? { ...category, count: category.count + 1 } : category,
+      ),
+    }),
+  ).toThrow(/Category count mismatch/);
+});
+
+test("zero-gpu poster source contains no Three.js or motion library imports", () => {
   const text = fs.readFileSync(
-    "src/components/spatial/SpatialFallback.tsx",
+    "src/components/experience-poster.tsx",
     "utf8",
   );
   expect(text).not.toMatch(/from\s+["']three/);
   expect(text).not.toMatch(/import\s+["']three/);
+  expect(text).not.toMatch(/from\s+["'](?:gsap|lenis)/);
+  expect(text).not.toContain('"use client"');
 });
 
-test("home dynamically imports the spatial hero island after shell hydration", () => {
+test("home wraps the band in the server band and lazily mounts the scene island", () => {
   const pageText = fs.readFileSync("src/app/page.tsx", "utf8");
-  expect(pageText).toContain("SpatialHeroMount");
+  expect(pageText).toContain("ExperienceBand");
+  expect(pageText).toContain("experienceSceneSpec");
+  expect(pageText).not.toContain("spatial-mount");
+  expect(pageText.match(/data-experience-chapter=/g)).toHaveLength(4);
+
+  const bandText = fs.readFileSync("src/components/experience-band.tsx", "utf8");
+  expect(bandText).toContain("ExperiencePoster");
+  expect(bandText).toContain("ExperienceSceneMount");
+  expect(bandText).not.toContain('"use client"');
+
   const mountText = fs.readFileSync(
-    "src/components/spatial/SpatialHeroMount.tsx",
+    "src/components/experience-scene-mount.tsx",
     "utf8",
   );
   expect(mountText).toContain("ssr: false");
@@ -131,9 +304,12 @@ test("shared spatial runtime uses only approved Three.js entry points", () => {
   );
   expect(text).toContain('from "three/webgpu"');
   expect(text).toContain('from "three/tsl"');
+  expect(text).toContain('from "three/addons/tsl/display/BloomNode.js"');
   expect(text).toContain("new RenderPipeline(");
   expect(text).not.toMatch(/from\s+["']three["']/);
   expect(text).not.toMatch(/\bEffectComposer\b|\bClock\b|\brenderAsync\b/);
+  expect(text).not.toMatch(/from\s+["'](?:gsap|lenis)/);
+  expect(text).not.toMatch(/lenis\/dist\/lenis\.css/);
 });
 
 test("WebGL scene forces the WebGL 2 backend while WebGPU does not", () => {
@@ -173,7 +349,7 @@ test.describe("reduced motion", () => {
     page.on("request", (req) => requestUrls.push(req.url()));
 
     await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-    await expect(page.locator(".spatial-fallback")).toBeVisible();
+    await expect(page.locator(".experience-poster")).toBeVisible();
     await expect(page.locator(".spatial-stage")).toHaveCount(0);
     await expect(page.locator("canvas")).toHaveCount(0);
 

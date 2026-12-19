@@ -125,13 +125,22 @@ The motion layer (`src/components/motion/**` only) imports `gsap`,
 the required Lenis base/class rules are hand-authored in `src/app/globals.css`
 so zero-GPU mode never requests a Lenis-named CSS asset.
 
-Verified r187 post-processing symbols (2026-12-19): `bloom(node, strength,
-radius, threshold)` is a named export of `three/addons/tsl/display/BloomNode.js`
-and returns a `BloomNode` with `dispose()`; `RenderPipeline.dispose()` does not
-dispose a `BloomNode`, so teardown disposes the bloom node explicitly. The
-forced WebGL 2 path verifies `InstancedMesh` + TSL node materials render in the
-GPU project and retries once with a plain `pass(scene, camera)` pipeline if
-bloom construction/first render throws.
+Verified r187 post-processing and instancing symbols (2026-12-19):
+`bloom(node, strength, radius, threshold)` is a named export of
+`three/addons/tsl/display/BloomNode.js` and returns a `BloomNode` with
+`dispose()`; `RenderPipeline.dispose()` does not dispose a `BloomNode`, so
+teardown disposes the bloom node (and the `pass()` node) explicitly. The
+forced WebGL 2 (`forceWebGL: true`) GPU spike verified `InstancedMesh` +
+TSL node materials (`MeshBasicNodeMaterial`, `MeshStandardNodeMaterial`,
+`LineBasicNodeMaterial`, `PointsNodeMaterial`), `OctahedronGeometry`,
+`TetrahedronGeometry`, `SphereGeometry`, `IcosahedronGeometry`,
+`TorusGeometry`, and procedural `BufferGeometry` render under the WebGL 2
+backend in the GPU Playwright project, with semantic-node summary
+attributes matching `buildExperienceSceneSpec()`. The desktop bloom tier
+retries once with a plain `pass(scene, camera)` `RenderPipeline` when bloom
+construction/first render throws (`data-scene-bloom="off"`,
+`data-scene-retried-bloom="true"`); mobile disables bloom before the first
+frame.
 
 Runtime export check against installed build (2026-12-18): `three/webgpu`
 exposes `WebGPURenderer` and `RenderPipeline` as functions/classes and 637
@@ -240,19 +249,14 @@ src/
     site-header.tsx      # server component building verified palette commands
     theme-toggle.tsx     # client island: persisted theme switch
     spatial/             # only modules allowed to import three/webgpu, three/tsl, addons
-      spatial-eligibility.ts   # (moved to src/lib) re-export compatibility only if needed
-      spatial-fallback.tsx     # zero-GPU SVG/CSS composition
-      spatial-scene-runtime.ts # shared WebGPU/WebGL2 scene, loop control, disposal
-      SpatialHero.tsx          # scene tier state, lazy scene import, summary attrs
-      SpatialHeroMount.tsx     # client wrapper: next/dynamic with ssr: false
+      spatial-scene-runtime.ts # shared WebGPU/WebGL2 semantic lattice, loop control, disposal
+      spatial-scene.tsx        # shared client scene wrapper for both tiers
+      SpatialHero.tsx          # scene tier state, lazy scene import, gate before Three import
       WebGLScene.tsx           # forced-WebGL 2 scene (forceWebGL: true)
       WebGPUScene.tsx          # preferred WebGPU scene
-    motion/              # only modules allowed to import gsap, gsap/*, lenis, lenis/*
-      MotionEnhancement.tsx    # home-only GSAP/ScrollTrigger + Lenis controller
-      MotionEnhancementMount.tsx # next/dynamic (ssr: false) gated by tier
-      reveal.ts                # below-fold block reveal helpers (no splitting)
   data/
     contact.ts            # canonical identity/contact + CTA
+    experience.ts         # serialized verified scene data + built scene descriptor
     portfolio.ts          # typed access to verified snapshot and case studies
     github-snapshot.json  # generated; never hand-edit
   lib/
@@ -288,7 +292,10 @@ docs/
     plans/
 ```
 
-Reserved Phase 3+ boundaries (not yet implemented):
+Reserved Phase 3 slice 3+ boundaries (not yet implemented):
+
+- `src/components/motion/**` — home-only GSAP/ScrollTrigger + Lenis controller
+  and thin dynamic mount (slice 3).
 
 - `src/content/**` — optional long-form case-study prose modules, still sourced
   from `src/data/portfolio.ts` facts.

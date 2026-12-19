@@ -116,26 +116,63 @@ test("application source respects banned API, rendering, and privacy boundaries"
   const privacyMatches: string[] = [];
   const spatialImporters: string[] = [];
   const spatialPathPrefix = "src/components/spatial/";
+  const motionPathPrefix = "src/components/motion/";
+  const serverEligibilityImporters: string[] = [];
+
+  const isThreeSpecifier = (specifier: string): boolean =>
+    specifier === "three" || specifier.startsWith("three/");
+  const isGsapSpecifier = (specifier: string): boolean =>
+    specifier === "gsap" || specifier.startsWith("gsap/");
+  const isLenisSpecifier = (specifier: string): boolean =>
+    specifier === "lenis" || specifier.startsWith("lenis/");
+
   for (const { file, text } of files) {
     const importSpecifiers = Array.from(
       text.matchAll(/\b(?:from|import|require)\s*\(?\s*["']([^"']+)["']/g),
       (match) => match[1] ?? "",
     );
+    const isClientModule = /^\s*["']use client["']/m.test(text);
     for (const specifier of importSpecifiers) {
-      const isThreeSpecifier =
-        specifier === "three" || specifier.startsWith("three/");
-      const bannedEverywhere = isThreeSpecifier ||
-        specifier === "gsap" ||
-        specifier === "lenis";
-      if (bannedEverywhere && !file.startsWith(spatialPathPrefix)) {
+      // Three.js/TSL is allowed only inside src/components/spatial/**.
+      if (isThreeSpecifier(specifier) && !file.startsWith(spatialPathPrefix)) {
         bannedImports.push(`${file}: ${specifier}`);
       }
+      // GSAP/Lenis (including subpaths) is allowed only inside
+      // src/components/motion/**.
       if (
-        !file.startsWith(spatialPathPrefix) &&
-        specifier.includes("spatial") &&
-        !specifier.endsWith("SpatialHeroMount")
+        (isGsapSpecifier(specifier) || isLenisSpecifier(specifier)) &&
+        !file.startsWith(motionPathPrefix)
       ) {
-        spatialImporters.push(`${file}: ${specifier}`);
+        bannedImports.push(`${file}: ${specifier}`);
+      }
+      // Reverse-import guards: the motion layer must not reach into the GPU
+      // island, and the spatial island must not reach into motion libraries.
+      if (
+        file.startsWith(motionPathPrefix) &&
+        (isThreeSpecifier(specifier) || specifier.includes("components/spatial"))
+      ) {
+        bannedImports.push(`${file}: reverse import ${specifier}`);
+      }
+
+      if (specifier.includes("spatial")) {
+        const allowedEligibility =
+          specifier === "@/lib/spatial-eligibility";
+        const allowedMount =
+          file === "src/components/experience-scene-mount.tsx" &&
+          specifier === "./spatial/SpatialHero";
+        if (
+          !file.startsWith(spatialPathPrefix) &&
+          !allowedEligibility &&
+          !allowedMount
+        ) {
+          spatialImporters.push(`${file}: ${specifier}`);
+        }
+        if (
+          allowedEligibility &&
+          !isClientModule
+        ) {
+          serverEligibilityImporters.push(`${file}: ${specifier}`);
+        }
       }
     }
     const apiMatches = text.match(/\b(?:EffectComposer|Clock|renderAsync)\b/g);
@@ -152,6 +189,49 @@ test("application source respects banned API, rendering, and privacy boundaries"
   expect(bannedApis).toEqual([]);
   expect(privacyMatches).toEqual([]);
   expect(spatialImporters).toEqual([]);
+  expect(serverEligibilityImporters).toEqual([]);
+
+  // No source module outside the spatial island imports Three.js/TSL, and
+  // none outside the motion island imports GSAP/Lenis.
+  const threeImporters = files
+    .filter(({ text }) =>
+      /from\s+["']three(?:\/|["'])/.test(text),
+    )
+    .map(({ file }) => file);
+  expect(
+    threeImporters.every((file) => file.startsWith(spatialPathPrefix)),
+  ).toBe(true);
+
+  const motionImporters = files
+    .filter(({ text }) => /from\s+["'](?:gsap|lenis)(?:\/|["'])/.test(text))
+    .map(({ file }) => file);
+  expect(
+    motionImporters.every((file) => file.startsWith(motionPathPrefix)),
+  ).toBe(true);
+
+  // Shared client state/scene modules are framework-free and never import
+  // rendering or motion libraries.
+  for (const shared of [
+    "src/lib/spatial-eligibility.ts",
+    "src/lib/experience-state.ts",
+    "src/lib/experience-scene-spec.ts",
+    "src/lib/adaptive-pixel-ratio.ts",
+  ]) {
+    const text = fs.readFileSync(shared, "utf8");
+    expect(text, `${shared} imports no library`).not.toMatch(
+      /from\s+["'](?:three|gsap|lenis)/,
+    );
+  }
+  expect(
+    /^\s*["']use client["']/m.test(
+      fs.readFileSync("src/lib/spatial-eligibility.ts", "utf8"),
+    ),
+  ).toBe(true);
+  expect(
+    /^\s*["']use client["']/m.test(
+      fs.readFileSync("src/lib/experience-state.ts", "utf8"),
+    ),
+  ).toBe(true);
 
   expect(
     files
@@ -160,12 +240,14 @@ test("application source respects banned API, rendering, and privacy boundaries"
       .sort(),
   ).toEqual([
     path.join("src", "components", "command-palette.tsx"),
+    path.join("src", "components", "experience-scene-mount.tsx"),
     path.join("src", "components", "spatial", "SpatialHero.tsx"),
-    path.join("src", "components", "spatial", "SpatialHeroMount.tsx"),
     path.join("src", "components", "spatial", "WebGLScene.tsx"),
     path.join("src", "components", "spatial", "WebGPUScene.tsx"),
     path.join("src", "components", "spatial", "spatial-scene.tsx"),
     path.join("src", "components", "theme-toggle.tsx"),
+    path.join("src", "lib", "experience-state.ts"),
+    path.join("src", "lib", "spatial-eligibility.ts"),
   ]);
 
   expect(

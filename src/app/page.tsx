@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 import { CaseStudyCard, RepositoryCard } from "@/components/cards";
-import { SpatialHeroMount } from "@/components/spatial/SpatialHeroMount";
+import { ExperienceBand } from "@/components/experience-band";
 import {
   contactChannels,
   identity,
   primaryEmail,
 } from "@/data/contact";
+import { experienceSceneSpec } from "@/data/experience";
 import {
   featuredPublicRepositories,
   flagshipCaseStudies,
@@ -32,7 +33,12 @@ export default function HomePage() {
 
   return (
     <main id="main-content" tabIndex={-1}>
-      <section aria-labelledby="home-heading" className="hero">
+      <ExperienceBand spec={experienceSceneSpec}>
+      <section
+        aria-labelledby="home-heading"
+        className="hero"
+        data-experience-chapter="0"
+      >
         <div className="wrap hero-grid">
           <div className="hero-copy">
             <p className="eyebrow">Portfolio · {identity.location.display}</p>
@@ -106,16 +112,12 @@ export default function HomePage() {
             </Link>
           </aside>
         </div>
-        <div className="wrap">
-          <div className="spatial-mount">
-            <SpatialHeroMount />
-          </div>
-        </div>
       </section>
 
       <section
         aria-labelledby="case-studies-heading"
         className="section"
+        data-experience-chapter="1"
         id="case-studies"
       >
         <div className="wrap">
@@ -144,6 +146,7 @@ export default function HomePage() {
       <section
         aria-labelledby="featured-heading"
         className="section section-alt"
+        data-experience-chapter="2"
         id="featured-repositories"
       >
         <div className="wrap">
@@ -175,7 +178,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="areas-heading" className="section" id="areas">
+      <section
+        aria-labelledby="areas-heading"
+        className="section"
+        data-experience-chapter="2"
+        id="areas"
+      >
         <div className="wrap">
           <div className="section-head">
             <p className="eyebrow">Index</p>
@@ -219,6 +227,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      </ExperienceBand>
 
       <section
         aria-labelledby="private-heading"

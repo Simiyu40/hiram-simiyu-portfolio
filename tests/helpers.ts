@@ -98,10 +98,15 @@ export type ScriptClassification = "three" | "gsap" | "lenis" | "application";
 export function classifyScript(text: string): ScriptClassification {
   if (
     text.includes("WebGPURenderer") ||
-    text.includes("TorusKnotGeometry") ||
     text.includes("RenderPipeline") ||
     text.includes("BloomNode") ||
-    text.includes("MeshStandardNodeMaterial")
+    text.includes("MeshStandardNodeMaterial") ||
+    text.includes("PointsNodeMaterial") ||
+    text.includes("LineBasicNodeMaterial") ||
+    text.includes("InstancedMesh") ||
+    text.includes("IcosahedronGeometry") ||
+    text.includes("OctahedronGeometry") ||
+    text.includes("TorusKnotGeometry")
   ) {
     return "three";
   }

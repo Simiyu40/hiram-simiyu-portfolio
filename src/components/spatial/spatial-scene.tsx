@@ -20,16 +20,19 @@ interface SpatialSceneViewProps extends SpatialSceneProps {
 export function SpatialSceneView({
   forceWebGL,
   label,
+  spec,
   onReady,
   onError,
 }: SpatialSceneViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
+  const specRef = useRef(spec);
 
   useEffect(() => {
     onReadyRef.current = onReady;
     onErrorRef.current = onError;
+    specRef.current = spec;
   });
 
   useEffect(() => {
@@ -42,6 +45,7 @@ export function SpatialSceneView({
     startSpatialScene({
       container,
       forceWebGL,
+      spec: specRef.current,
       onReady: () => onReadyRef.current?.(),
       onError: (error) => onErrorRef.current?.(error),
     })
@@ -51,7 +55,6 @@ export function SpatialSceneView({
           return;
         }
         handle = started;
-        container.dataset.spatialBackend = started.backend;
       })
       .catch((error: unknown) => {
         if (!cancelled) onErrorRef.current?.(error);
@@ -66,7 +69,7 @@ export function SpatialSceneView({
   return (
     <div
       className="spatial-scene"
-      data-spatial-scene={label}
+      data-scene-kind={label}
       ref={containerRef}
     />
   );

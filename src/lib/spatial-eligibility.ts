@@ -1,3 +1,5 @@
+"use client";
+
 export type SpatialTier = "webgpu" | "webgl2" | "zero-gpu";
 
 export interface SpatialEligibilityInput {
@@ -123,7 +125,7 @@ function detectWebgl2Available(): boolean {
 /**
  * Resolves the tier with real capability checks. Force-zero conditions are
  * evaluated before any GPU probe, so the zero-GPU path never creates a
- * graphics context or downloads Three.js.
+ * graphics context or downloads Three.js, GSAP, or Lenis.
  */
 export async function resolveSpatialTier(): Promise<SpatialTier> {
   const prefersReducedMotion = detectPrefersReducedMotion();
