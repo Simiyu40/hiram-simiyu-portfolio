@@ -4,6 +4,29 @@ export const BASE_URL = "http://127.0.0.1:4173";
 
 export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 
+/**
+ * Headless Chromium's Network Information API can intermittently estimate
+ * `effectiveType: "3g"`, which legitimately forces the zero-GPU tier. Tests
+ * that exercise GPU/motion behaviour pin a fast connection first so tier
+ * selection depends only on the code under test.
+ */
+export async function forceFastNetwork(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await page.addInitScript(() => {
+    const connection = {
+      saveData: false,
+      effectiveType: "4g",
+      rtt: 50,
+      downlink: 10,
+    };
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      get: () => connection,
+    });
+  });
+}
+
 export const detailRoutes = getWorkStaticParams()
   .map(({ slug }) => `/work/${slug}`)
   .sort();
@@ -118,9 +141,9 @@ export function classifyScript(text: string): ScriptClassification {
     return "gsap";
   }
   if (
-    text.includes("Lenis") ||
-    text.includes("lenis-stopped") ||
-    text.includes("lenis-prevent")
+    text.includes("virtual-scroll") ||
+    text.includes("lenis-smooth") ||
+    text.includes("lenis-stopped")
   ) {
     return "lenis";
   }

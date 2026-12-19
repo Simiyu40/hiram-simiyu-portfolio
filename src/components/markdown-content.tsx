@@ -465,6 +465,7 @@ function parseBlocks(
         <pre
           aria-label={language ? `${language} code block` : "Code block"}
           className="md-pre"
+          data-lenis-prevent=""
           key={key}
           tabIndex={0}
         >
@@ -577,6 +578,7 @@ function parseBlocks(
         <div
           aria-label="Scrollable table"
           className="md-table-wrap"
+          data-lenis-prevent=""
           key={key}
           role="region"
           tabIndex={0}

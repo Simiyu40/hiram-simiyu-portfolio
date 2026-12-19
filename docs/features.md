@@ -140,24 +140,61 @@ remaining Phase 2+ items stay unchecked until their evidence exists.
   dialog surfaces exist yet.
 - [x] **Isolated lazy spatial hero using `three/webgpu` + `three/tsl` and
   `RenderPipeline`, with WebGPU → WebGL 2 (`forceWebGL: true`) → Zero-GPU
-  fallback and full resource disposal** — `src/components/spatial/` is the only
-  source that imports `three/webgpu`/`three/tsl`. `SpatialHeroMount` lazy-loads
-  the island with `next/dynamic` (`ssr: false`); the eligibility gate runs
-  before any Three.js import and selects zero-GPU for reduced motion, Save-Data,
-  slow connections, or missing GPU support. `spatial-scene-runtime.ts` renders a
-  TSL torus knot through `RenderPipeline`, caps DPR at 1.5 mobile / 2.0 desktop,
-  pauses via IntersectionObserver and `visibilitychange`, and disposes the
-  renderer, pipeline, geometry, material, observers, listeners, animation
-  frame, and canvas on unmount. The tier chain (`webgpu → webgl2 → zero-gpu`) is
-  unit-tested; the reduced-motion test asserts no Three.js chunk request and
-  no canvas. Measured on 2026-12-18: home lazy 3D tier 227.3 KB gzip (≤800 KB
-  mobile budget), all other routes 0 bytes.
-- [ ] Progressive GSAP/Lenis enhancements strictly non-essential and disabled
-  under `prefers-reduced-motion: reduce`.
-- [ ] Compressed critical-shell and lazy-tier budget measurements with 4× CPU
-  mobile LCP/INP/CLS evidence. (The committed suite measures the critical shell
-  at 158.7–175.9 KB gzipped on all 31 routes and the home lazy 3D tier at
-  227.3 KB gzipped; 4× CPU Web Vitals measurement remains pending.)
+  fallback and full resource disposal** — Phase 2 shipped the initial
+  torus-knot island; Phase 3 slice 2 (`b71afd0`) atomically replaced it with
+  the home experience band and data-bound "Evidence Lattice" scene
+  (`src/components/spatial/**` remains the only Three.js/TSL importer). The
+  tier chain (`webgpu → webgl2 → zero-gpu`) is unit-tested; the GPU project
+  (`tests/spatial-gpu.spec.ts`) verifies forced WebGL 2 rendering,
+  `data-scene-*` semantic summary matching `buildExperienceSceneSpec()`,
+  DPR `[1.0, cap]`, pause on hidden/user-pause/offscreen, disposal on
+  navigation, live reduced-motion teardown, desktop no-bloom retry, and the
+  mobile ≤800 KB / desktop ≤2.5 MB lazy budgets; non-home routes load 0 bytes
+  of the lazy tier.
+
+## Phase 3 — Immersive experience ("The Evidence Lattice")
+
+Approved per `docs/superpowers/specs/2026-12-19-immersive-experience-design.md`;
+executed in gated slices on `phase3-immersive-experience`.
+
+- [x] **Design language refresh and self-hosted fonts (slice 1)** — OFL
+  Instrument Serif 400 and Space Grotesk variable woff2 files plus licenses in
+  `src/app/fonts/`, loaded via `next/font/local` with `display: "swap"` and
+  metric-compatible `adjustFontFallback`; display scale, scrim tokens, opaque
+  header, editorial surfaces, hand-authored Lenis CSS (no `lenis.css` import),
+  and reveal base rules. Commit `a761ce8`.
+- [x] **Experience band, semantic scene v2, and isolated runtime (slice 2)** —
+  `ExperienceBand` server wrapper with chapter data attributes, server-rendered
+  `ExperiencePoster`, lazy spatial island and pure scene spec builder
+  (`src/lib/experience-scene-spec.ts`), state store, adaptive DPR controller,
+  moved client-only tier resolver, theme recolor subscription, borderless
+  luminance clamp, `BloomNode` with explicit disposal/no-bloom retry, and
+  migrated GPU/source tests. Commit `b71afd0`.
+- [x] **Home-only motion layer (slice 3)** — `src/components/motion/**` is the
+  only GSAP 3.15.1 (`ScrollTrigger`) + Lenis 1.3.31 importer, dynamically loaded
+  only on `/` after the unified tier check and band proximity, with
+  `autoRaf: false`, `syncTouch: false`, `anchors: false`, `[data-lenis-prevent]`,
+  `gsap.ticker` driving `lenis.raf`, `lagSmoothing(0)`, no pinning, and no text
+  splitting. Reveals apply only to below-fold non-interactive blocks (hero
+  `h1`/copy/CTAs untouched); chapter/progress bridge server chapter attributes
+  to the shared store; pointer parallax is rAF-coalesced and disabled for coarse
+  pointers. Modal coordination increments/decrements `overlayOpen`
+  (`.palette-results`, Markdown tables/pre use `data-lenis-prevent`); live
+  reduced-motion tears down GSAP/Lenis; pause control in the header
+  (`Pause visual effects` / `Resume visual effects`, 44 px, announced,
+  home-only, resets on navigation) suspends scene rAF and restores native
+  scrolling. `tests/motion.spec.ts` (7 tests) verifies lazy home-only loading,
+  zero GSAP/Lenis bytes on other routes and reduced motion, pause/resume and
+  cleanup, palette scroll lock/results scrolling, skip/anchors/keyboard scroll,
+  and no-JS visibility; full `npm run test:site` passes 75 tests, including the
+  GPU project and axe in both themes. Critical shell ≤222 KB gzipped across all
+  31 routes (250 KB budget) and home lazy tier ~284 KB transfer (mobile 800 KB
+  / desktop 2.5 MB budgets).
+- [ ] Route art direction for `/work` and `/work/[slug]` (CSS only, slice 4).
+- [ ] 4× CPU mobile LCP/INP/CLS and rAF frame-interval p95 certification plus
+  frame-sampled contrast, live theme recolor, forced-colors/prefers-contrast,
+  400% zoom/200% text/320 px reflow, focus-not-obscured checks, visual
+  snapshots, docs reconciliation, and fresh-context review (slice 5).
 - [ ] D2i proof assets, permission details, and deployment evidence; only then
   promote from `In Discovery` and publish a case study.
 - [ ] Owner confirmation of any Kipriria contact/currency corrections or

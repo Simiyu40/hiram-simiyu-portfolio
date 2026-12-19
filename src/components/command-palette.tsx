@@ -5,6 +5,10 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { Search, X } from "lucide-react";
 
 import { toggleColorTheme } from "@/components/theme-toggle";
+import {
+  decrementExperienceOverlay,
+  incrementExperienceOverlay,
+} from "@/lib/experience-state";
 
 export type CommandPaletteItem = {
   readonly id: string;
@@ -61,12 +65,14 @@ function PaletteDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
     const previousOverflow = document.body.style.overflow;
+    incrementExperienceOverlay();
     if (!dialog.open) dialog.showModal();
     document.body.style.overflow = "hidden";
     inputRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
       if (dialog.open) dialog.close();
+      decrementExperienceOverlay();
     };
   }, []);
 
@@ -236,6 +242,7 @@ function PaletteDialog({
         <ul
           aria-label="Commands"
           className="palette-results"
+          data-lenis-prevent=""
           hidden={filtered.length === 0}
           id={listId}
           role="listbox"

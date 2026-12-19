@@ -240,7 +240,6 @@ src/
     experience-band.tsx  # server band wrapper + chapter data attributes
     experience-poster.tsx # server-rendered zero-GPU/no-JS poster
     experience-scene-mount.tsx # thin client wrapper: dynamic spatial island
-    motion-enhancement-mount.tsx # thin client wrapper: dynamic motion island (home only)
     motion-pause-control.tsx # client pause/resume control (home motion only)
     language-breakdown.tsx
     markdown-content.tsx
@@ -254,6 +253,9 @@ src/
       SpatialHero.tsx          # scene tier state, lazy scene import, gate before Three import
       WebGLScene.tsx           # forced-WebGL 2 scene (forceWebGL: true)
       WebGPUScene.tsx          # preferred WebGPU scene
+    motion/              # only modules allowed to import gsap, gsap/*, lenis, lenis/*
+      MotionEnhancement.tsx      # home-only GSAP/ScrollTrigger + Lenis controller
+      MotionEnhancementMount.tsx # thin client gate: tier + band proximity + dynamic import
   data/
     contact.ts            # canonical identity/contact + CTA
     experience.ts         # serialized verified scene data + built scene descriptor
@@ -278,7 +280,8 @@ tests/
   routes.spec.ts
   spatial.spec.ts
   spatial-gpu.spec.ts
-  experience.spec.ts     # Phase 3 scene/motion/pause/theme/reflow checks
+  motion.spec.ts         # Phase 3 home-only motion, pause, Lenis/palette, no-JS checks
+  experience.spec.ts     # Phase 3 certification checks (slice 5)
 playwright.config.ts      # committed npm run test:site suite
 docs/
   architecture.md
@@ -292,10 +295,7 @@ docs/
     plans/
 ```
 
-Reserved Phase 3 slice 3+ boundaries (not yet implemented):
-
-- `src/components/motion/**` — home-only GSAP/ScrollTrigger + Lenis controller
-  and thin dynamic mount (slice 3).
+Reserved Phase 3 slice 4+ boundaries (not yet implemented):
 
 - `src/content/**` — optional long-form case-study prose modules, still sourced
   from `src/data/portfolio.ts` facts.

@@ -121,7 +121,7 @@ export default function HomePage() {
         id="case-studies"
       >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-reveal="">
             <p className="eyebrow">Live-site audits</p>
             <h2 id="case-studies-heading">Selected case studies</h2>
             <p className="section-lead">
@@ -150,7 +150,7 @@ export default function HomePage() {
         id="featured-repositories"
       >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-reveal="">
             <p className="eyebrow">GitHub evidence</p>
             <h2 id="featured-heading">Featured repositories</h2>
             <p className="section-lead">
@@ -185,7 +185,7 @@ export default function HomePage() {
         id="areas"
       >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-reveal="">
             <p className="eyebrow">Index</p>
             <h2 id="areas-heading">Repositories by area</h2>
             <p className="section-lead">
@@ -236,7 +236,7 @@ export default function HomePage() {
         id="private-work"
       >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-reveal="">
             <p className="eyebrow">Disclosure boundary</p>
             <h2 id="private-heading">Private deployments</h2>
             <p className="section-lead">
@@ -265,7 +265,7 @@ export default function HomePage() {
 
       <section aria-labelledby="contact-heading" className="section" id="contact">
         <div className="wrap contact-grid">
-          <div className="section-head">
+          <div className="section-head" data-reveal="">
             <p className="eyebrow">Get in touch</p>
             <h2 id="contact-heading">Contact</h2>
             <p className="section-lead">

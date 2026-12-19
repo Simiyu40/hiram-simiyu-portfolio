@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 import { experienceSceneSpec } from "../src/data/experience";
-import { readResourceSizes, spatialTransferBytes } from "./helpers";
+import {
+  forceFastNetwork,
+  readResourceSizes,
+  spatialTransferBytes,
+} from "./helpers";
 
 /**
  * Real GPU-path behaviour. These tests run in a dedicated Playwright project
@@ -20,6 +24,7 @@ const BASE_URL = "http://127.0.0.1:4173";
 async function instrumentGraphics(
   page: import("@playwright/test").Page,
 ): Promise<void> {
+  await forceFastNetwork(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "gpu", {
       configurable: true,
@@ -227,6 +232,24 @@ test("renders with a capped DPR, publishes the verified scene summary, pauses wh
   await page.waitForTimeout(300);
   expect(await drawCount(page)).toBeGreaterThan(drawsHiddenStart);
 
+  // The WCAG 2.2.2 pause control suspends the scene rAF loop and resumes it.
+  const pauseButton = page.getByRole("button", {
+    name: "Pause visual effects",
+  });
+  await expect(pauseButton).toBeVisible();
+  await pauseButton.click();
+  await expect(
+    page.getByRole("button", { name: "Resume visual effects" }),
+  ).toBeVisible();
+  await page.waitForTimeout(150);
+  const drawsPausedStart = await drawCount(page);
+  await page.waitForTimeout(500);
+  expect(await drawCount(page)).toBe(drawsPausedStart);
+  await page.getByRole("button", { name: "Resume visual effects" }).click();
+  await expect(pauseButton).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await drawCount(page)).toBeGreaterThan(drawsPausedStart);
+
   await page.evaluate(() => {
     (window as unknown as { __spatialCanvas: Element | null }).__spatialCanvas =
       document.querySelector(".spatial-scene canvas");
@@ -268,10 +291,42 @@ test("a reduced-motion change disposes the running scene to the poster", async (
     timeout: 20_000,
   });
 
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.documentElement.classList.contains("lenis"),
+      ),
+    )
+    .toBe(true);
+
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".spatial-scene canvas")).toHaveCount(0);
   await expect(page.locator(".spatial-stage")).toHaveCount(0);
   await expect(page.locator(".experience-poster")).toBeVisible();
+  await expect(page.locator(".motion-pause")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.documentElement.classList.contains("lenis"),
+      ),
+    )
+    .toBe(false);
+  await expect(page.locator("html")).not.toHaveAttribute(
+    "data-motion-ready",
+    "true",
+  );
+  const reveals = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]")).map(
+      (element) => ({
+        state: element.dataset.reveal,
+        opacity: getComputedStyle(element).opacity,
+      }),
+    ),
+  );
+  expect(reveals.length).toBeGreaterThan(0);
+  expect(
+    reveals.every((item) => item.state === "in" && item.opacity === "1"),
+  ).toBe(true);
 
   const draws = await drawCount(page);
   await page.waitForTimeout(400);
@@ -336,6 +391,7 @@ async function measureLazyTier(
   const requestUrls: string[] = [];
   page.on("request", (req) => requestUrls.push(req.url()));
 
+  await forceFastNetwork(page);
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   await page.locator(".spatial-stage").scrollIntoViewIfNeeded();
   await expect(page.locator(".spatial-scene canvas")).toBeVisible({

@@ -70,9 +70,12 @@ function detectConnection(): SpatialEligibilityInput["connection"] {
  * WebGPU counts as available only when an adapter can actually be obtained.
  * Merely exposing `navigator.gpu` is not enough: a blocked or absent GPU can
  * still expose the API, and importing Three.js in that state would waste the
- * whole lazy-tier payload before the renderer fails.
+ * whole lazy-tier payload before the renderer fails. The probe is cached per
+ * page so both islands share one adapter check.
  */
-async function detectWebgpuAdapter(): Promise<boolean> {
+let webgpuProbe: Promise<boolean> | null = null;
+
+async function probeWebgpuAdapter(): Promise<boolean> {
   if (typeof navigator === "undefined") return false;
   const gpu = (
     navigator as Navigator & {
@@ -94,6 +97,11 @@ async function detectWebgpuAdapter(): Promise<boolean> {
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+function detectWebgpuAdapter(): Promise<boolean> {
+  if (!webgpuProbe) webgpuProbe = probeWebgpuAdapter();
+  return webgpuProbe;
 }
 
 /**

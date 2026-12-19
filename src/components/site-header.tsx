@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CommandPalette, type CommandPaletteItem } from "@/components/command-palette";
+import { MotionPauseControl } from "@/components/motion-pause-control";
 import { contactChannels, githubUrl, identity } from "@/data/contact";
 import { flagshipCaseStudies, repositoryProjects } from "@/data/portfolio";
 import { ownershipLabel } from "@/lib/presentation";
@@ -98,6 +99,7 @@ export function SiteHeader() {
 
         <CommandPalette items={commandPaletteItems} />
         <ThemeToggle />
+        <MotionPauseControl />
       </div>
     </header>
   );

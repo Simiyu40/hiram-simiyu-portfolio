@@ -241,6 +241,9 @@ test("application source respects banned API, rendering, and privacy boundaries"
   ).toEqual([
     path.join("src", "components", "command-palette.tsx"),
     path.join("src", "components", "experience-scene-mount.tsx"),
+    path.join("src", "components", "motion-pause-control.tsx"),
+    path.join("src", "components", "motion", "MotionEnhancement.tsx"),
+    path.join("src", "components", "motion", "MotionEnhancementMount.tsx"),
     path.join("src", "components", "spatial", "SpatialHero.tsx"),
     path.join("src", "components", "spatial", "WebGLScene.tsx"),
     path.join("src", "components", "spatial", "WebGPUScene.tsx"),
@@ -249,6 +252,54 @@ test("application source respects banned API, rendering, and privacy boundaries"
     path.join("src", "lib", "experience-state.ts"),
     path.join("src", "lib", "spatial-eligibility.ts"),
   ]);
+
+  // The motion island must stay lazy, non-pinning, and free of text
+  // splitting or Lenis CSS imports (hand-authored rules live in globals.css).
+  const motionDir = path.join("src", "components", "motion");
+  const motionFiles = sourceFiles(motionDir);
+  expect(motionFiles.length).toBeGreaterThanOrEqual(2);
+  for (const file of motionFiles) {
+    const text = fs.readFileSync(file, "utf8");
+    expect(text, `${file} must not split text`).not.toMatch(/\bSplitText\b/);
+    expect(text, `${file} must not pin or create pin-spacers`).not.toMatch(
+      /\bpin\s*:|\bpinSpacer\b|\bpin-spacer\b/,
+    );
+    expect(text, `${file} must not import Lenis CSS`).not.toContain(
+      "lenis/dist/lenis.css",
+    );
+  }
+  const motionMountText = fs.readFileSync(
+    path.join(motionDir, "MotionEnhancementMount.tsx"),
+    "utf8",
+  );
+  expect(motionMountText).toContain("resolveSpatialTier");
+  expect(motionMountText).toContain('import("./MotionEnhancement")');
+  expect(motionMountText).not.toMatch(/from\s+["'](?:gsap|lenis)/);
+  const motionSource = fs.readFileSync(
+    path.join(motionDir, "MotionEnhancement.tsx"),
+    "utf8",
+  );
+  expect(motionSource).toContain('from "gsap"');
+  expect(motionSource).toContain('from "gsap/ScrollTrigger"');
+  expect(motionSource).toContain('from "lenis"');
+  expect(motionSource).toContain("autoRaf: false");
+  expect(motionSource).toContain("syncTouch: false");
+  expect(motionSource).toContain("anchors: false");
+  expect(motionSource).toContain('closest("[data-lenis-prevent]")');
+  expect(motionSource).toContain("gsap.ticker.lagSmoothing(0)");
+
+  // The home band wires the motion mount next to the GPU mount, and the
+  // header hosts the home-only pause control.
+  const bandText = fs.readFileSync(
+    path.join("src", "components", "experience-band.tsx"),
+    "utf8",
+  );
+  expect(bandText).toContain("MotionEnhancementMount");
+  const headerText = fs.readFileSync(
+    path.join("src", "components", "site-header.tsx"),
+    "utf8",
+  );
+  expect(headerText).toContain("MotionPauseControl");
 
   expect(
     files
