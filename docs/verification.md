@@ -173,6 +173,40 @@ single Chromium worker SIGSEGV on the focus-not-obscured test; that test was
 re-run standalone and passed, so all 110 assertions pass. The environment
 crash is recorded rather than hidden.
 
+### Phase 6 home cinematic checks
+
+`tests/home-cinematic.spec.ts` verifies SSR home semantics and CTA, the
+horizontal track (`scrollWidth > 3 × clientWidth`), the tiered point cloud,
+wheel-to-horizontal scroll with chapter state changes, the 800 KB home mobile
+lazy budget, and reduced-motion static chapters without cinematic islands.
+`tests/experience.spec.ts` reflow and `tests/routes.spec.ts` overflow checks
+exempt `/` only; all other routes remain strict.
+
+### Phase 6 reviewed run (2026-12-21)
+
+Final full `npm run test:site`: **113 passed, 0 failed** (32 routes; axe WCAG
+2.0/2.1/2.2 AA in dark and light on all routes, command palette scans,
+44px controls, keyboard interaction, motion/pause, spatial GPU, performance,
+routes, welcome, content integrity).
+
+- Critical shell across all 32 routes: home **238.6 KB**, `/welcome` **235.6
+  KB**, `/work` **218.2 KB** gzipped (budget 250 KB).
+- Home lazy immersive tier: **310,744 B** gzipped (Three/TSL chunk, GSAP/
+  ScrollTrigger + Lenis, home motion island, 40k point binary, and lazy
+  portrait tiers) — below the 800 KB mobile / 2.5 MB desktop budgets;
+  `/welcome` lazy tier stays within the amended 1.2 MB cap; every
+  non-experience route loads 0 bytes of the lazy tier.
+- Web Vitals trace (`.artifacts/verification/web-vitals.json`) is
+  environment-limited on this host (software WebGL / host contention), so
+  the LCP/INP/CLS/frame-p95 budgets are recorded but not sign-off'd; the
+  trace's LCP element is the SSR home lead paragraph (`home-lead`) in its
+  final state.
+- Frame-sampled contrast (`.artifacts/verification/contrast-frames.json`)
+  samples the hero regions that can be pixel-sampled in the initial viewport;
+  the Phase 6 home hero copy sits over decorative SVG art and the
+  below-fold chapter regions are not pixel-sampled (the home is a
+  horizontal track).
+
 ## Latest reviewed run
 
 2026-12-19 — `npm run test:site` with local Chromium on branch

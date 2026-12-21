@@ -315,7 +315,9 @@ test("renders with a capped DPR, publishes the verified scene summary, pauses wh
     "data-scene-state",
     "ready",
   );
-  await expect(page.locator("canvas")).toHaveCount(1);
+  // Phase 6 home also hosts the point-cloud portrait hero; exactly one
+  // canvas belongs to the spatial scene.
+  await expect(page.locator(".spatial-scene canvas")).toHaveCount(1);
   await expect
     .poll(() => drawCount(page))
     .toBeGreaterThan(drawsAfterNavigation);

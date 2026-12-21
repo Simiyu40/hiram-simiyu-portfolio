@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 
 import { resolveSpatialTier } from "@/lib/spatial-eligibility";
 
-type PortraitComponent = ComponentType<{ src: string }>;
+type PortraitComponent = ComponentType<{
+  pointsSource?: string;
+  src: string;
+}>;
 
-const BAND_SELECTOR = "[data-welcome-band]";
 const NEAR_VIEWPORT_MARGIN_PX = 200;
 
 /**
@@ -16,9 +18,25 @@ const NEAR_VIEWPORT_MARGIN_PX = 200;
  * WelcomePortrait, so zero-GPU/reduced-motion visits never request even the
  * portrait wrapper chunk.
  */
-export function WelcomePortraitMount({ src }: { src: string }) {
+export function WelcomePortraitMount({
+  bandSelector = "[data-welcome-band]",
+  pointsSources,
+  src,
+}: {
+  bandSelector?: string;
+  pointsSources?: { readonly mobile: string; readonly desktop: string };
+  src: string;
+}) {
   const [eligible, setEligible] = useState(false);
   const [nearViewport, setNearViewport] = useState(false);
+  const [pointsSource] = useState(() =>
+    pointsSources
+      ? typeof window !== "undefined" &&
+        window.matchMedia("(min-width: 900px)").matches
+        ? pointsSources.desktop
+        : pointsSources.mobile
+      : undefined,
+  );
   const [loaded, setLoaded] = useState<{ component: PortraitComponent } | null>(
     null,
   );
@@ -58,7 +76,7 @@ export function WelcomePortraitMount({ src }: { src: string }) {
 
   useEffect(() => {
     if (!eligible) return;
-    const band = document.querySelector<HTMLElement>(BAND_SELECTOR);
+    const band = document.querySelector<HTMLElement>(bandSelector);
     if (!band) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -70,7 +88,7 @@ export function WelcomePortraitMount({ src }: { src: string }) {
     );
     observer.observe(band);
     return () => observer.disconnect();
-  }, [eligible]);
+  }, [bandSelector, eligible]);
 
   useEffect(() => {
     if (!eligible || !nearViewport) return;
@@ -89,5 +107,5 @@ export function WelcomePortraitMount({ src }: { src: string }) {
 
   if (!eligible || !nearViewport || !loaded) return null;
   const Portrait = loaded.component;
-  return <Portrait src={src} />;
+  return <Portrait pointsSource={pointsSource} src={src} />;
 }

@@ -25,6 +25,7 @@ const SHAPES = ["portrait", "categories", "languages", "repositories"];
 
 // Tier definition: point count and number of morph shapes kept in the binary.
 const TIERS = [
+  { name: "40k", count: 40_000, shapes: 2 },
   { name: "60k", count: 60_000, shapes: 2 },
   { name: "140k", count: 140_000, shapes: 4 },
 ];

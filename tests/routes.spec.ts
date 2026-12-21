@@ -150,14 +150,22 @@ for (const route of routes) {
         bodyScrollWidth: document.body.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
       }));
-      expect(
-        dimensions.scrollWidth,
-        `document overflow at ${width}px on ${route}`,
-      ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
-      expect(
-        dimensions.bodyScrollWidth,
-        `body overflow at ${width}px on ${route}`,
-      ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+      if (route === "/") {
+        // Phase 6 owner-approved horizontal cinematic track.
+        expect(
+          dimensions.scrollWidth,
+          `home horizontal track at ${width}px`,
+        ).toBeGreaterThan(dimensions.clientWidth);
+      } else {
+        expect(
+          dimensions.scrollWidth,
+          `document overflow at ${width}px on ${route}`,
+        ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+        expect(
+          dimensions.bodyScrollWidth,
+          `body overflow at ${width}px on ${route}`,
+        ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+      }
     }
 
     expect(pageErrors).toEqual([]);

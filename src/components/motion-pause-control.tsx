@@ -48,7 +48,13 @@ export function MotionPauseControl() {
       <button
         aria-label={label}
         className="motion-pause"
-        onClick={() => toggleExperienceUserPaused()}
+        onClick={() => {
+          const next = !getExperienceState().userPaused;
+          toggleExperienceUserPaused();
+          window.dispatchEvent(
+            new CustomEvent("hiram:pause-toggle", { detail: next }),
+          );
+        }}
         title={label}
         type="button"
       >

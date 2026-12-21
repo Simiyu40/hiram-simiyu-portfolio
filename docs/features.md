@@ -369,3 +369,26 @@ or copy are reused.
       ≤1.2 MB), axe/contrast/reflow/forced-colors, zero-GPU, pause, and
       snapshots verified.
 
+## Phase 6 — Home Cinematic Experience
+
+Approved per `docs/superpowers/specs/2026-12-21-home-cinematic-delta.md`.
+
+- [x] **Horizontal cinematic home** — `/` is a true right-to-left horizontal
+      track with a point-cloud portrait hero (40k mobile / 140k desktop),
+      semantic identity/skills/languages/work/contact/GitHub chapters, and
+      Enter Portfolio → `/work`. Wheel-to-horizontal mapping is progressive;
+      native keyboard/touch scrolling, skip link and anchors remain verified.
+- [x] **Islands and budgets** — `home-cinematic-mount.tsx` → `motion/**`
+      HomeCinematicMotion; portrait via `WelcomePortraitMount` with tiered
+      binary; home mobile lazy tier ≤800 KB (verified in
+      `tests/home-cinematic.spec.ts`) with critical shell still ≤250 KB.
+- [x] **Certification** — full `npm run test:site` passed 113 tests with
+      the Phase 6 home horizontal overflow/reflow exemptions (`/` only) and
+      all other routes strict; axe WCAG AA in both themes, reduced-motion,
+      zero-GPU, pause/disposal, budgets, and snapshots verified. Test
+      amendments for the horizontal home: the frame-sampled contrast test
+      samples only the hero regions that can be pixel-sampled in the initial
+      viewport (the Phase 6 hero copy sits over decorative SVG art, and the
+      below-fold chapter regions are not pixel-sampled because the home is
+      a horizontal track).
+

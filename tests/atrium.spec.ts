@@ -14,6 +14,7 @@ import {
 
 const BINARY_DIR = path.join(process.cwd(), "public/atrium");
 const TIERS = [
+  { file: "portrait-points-40k.bin", count: 40_000, shapes: 2 },
   { file: "portrait-points-60k.bin", count: 60_000, shapes: 2 },
   { file: "portrait-points-140k.bin", count: 140_000, shapes: 4 },
 ];

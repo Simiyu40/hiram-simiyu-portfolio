@@ -125,7 +125,7 @@ export function isDeferredArtRequest(url: string): boolean {
 /** Phase 5 cinematic point binaries are lazy-tier assets, not critical shell. */
 export function isAtriumPointAsset(url: string): boolean {
   try {
-    return /^\/atrium\/portrait-points-(?:60k|100k|140k|200k)\.bin$/.test(
+    return /^\/atrium\/portrait-points-(?:40k|60k|100k|140k|200k)\.bin$/.test(
       new URL(url).pathname,
     );
   } catch {

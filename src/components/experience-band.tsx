@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import { ExperiencePoster } from "@/components/experience-poster";
 import { ExperienceSceneMount } from "@/components/experience-scene-mount";
-import { MotionEnhancementMount } from "@/components/motion/MotionEnhancementMount";
 import type { ExperienceSceneSpec } from "@/lib/experience-scene-spec";
 
 export interface ExperienceBandProps {
@@ -22,7 +21,6 @@ export function ExperienceBand({ spec, children }: ExperienceBandProps) {
         <ExperiencePoster />
         <div className="experience-scene-slot">
           <ExperienceSceneMount spec={spec} />
-          <MotionEnhancementMount />
         </div>
       </div>
       <div className="experience-content">{children}</div>

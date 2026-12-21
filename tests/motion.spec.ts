@@ -252,9 +252,10 @@ test("pause control reverts GSAP, returns Lenis to native scrolling, resumes, an
     (viewport?.width ?? 390) / 2,
     (viewport?.height ?? 844) / 2,
   );
-  await page.mouse.wheel(0, 400);
+  // Phase 6: native horizontal scrolling stays authoritative while paused.
+  await page.mouse.wheel(400, 0);
   await expect
-    .poll(() => page.evaluate(() => window.scrollY))
+    .poll(() => page.evaluate(() => window.scrollX))
     .toBeGreaterThan(0);
 
   await resumeButton.click();
@@ -357,7 +358,8 @@ test("skip link, anchor navigation, and keyboard scrolling work under Lenis", as
       page.evaluate(() => {
         const target = document.querySelector("#contact");
         if (!target) return 99999;
-        return Math.abs(target.getBoundingClientRect().top);
+        // Phase 6 home is a true horizontal track; measure the X offset.
+        return Math.abs(target.getBoundingClientRect().left);
       }),
     )
     .toBeLessThan(200);
@@ -365,7 +367,7 @@ test("skip link, anchor navigation, and keyboard scrolling work under Lenis", as
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.keyboard.press("PageDown");
   await expect
-    .poll(() => page.evaluate(() => window.scrollY))
+    .poll(() => page.evaluate(() => window.scrollX))
     .toBeGreaterThan(0);
 });
 

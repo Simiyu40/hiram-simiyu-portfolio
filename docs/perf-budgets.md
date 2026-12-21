@@ -125,7 +125,7 @@ Before Phase 2 sign-off:
    WebGL post-processing) or legacy `three` entry point appears in application
    source.
 
-## Current baseline (Phase 3 "Evidence Lattice" and Phase 4 "The Atrium")
+## Current baseline (Phase 3 "Evidence Lattice", Phase 4 "The Atrium", Phase 5 "Cinematic Atrium", and Phase 6 "Home Cinematic Experience")
 
 - The home experience is two isolated lazy client islands (`spatial/**` scene
   using `three/webgpu` + `three/tsl` + `RenderPipeline`/`BloomNode`, and
@@ -203,6 +203,23 @@ Before Phase 2 sign-off:
   218.4 KB, `/work` 218.5 KB). Point binaries are 60k mobile (434,742 B gzip)
   and 140k desktop (2,017,293 B gzip); the mobile lazy tier test passes under
   the amended cap with GSAP/ScrollTrigger + Lenis and Three/TSL included.
+
+### Phase 6 home cinematic baseline (2026-12-21)
+
+- `/` is a true horizontal, right-to-left track with the point-cloud portrait
+  hero (40k mobile / 140k desktop), semantic identity/skills/languages/work/
+  contact chapters, and Enter Portfolio → `/work`; only `/` may scroll
+  horizontally. The home keeps the Phase 3 experience band behind the track.
+- Critical shell across all 32 routes: home **238.6 KB**, `/welcome` **235.6
+  KB**, `/work` **218.2 KB** gzipped (budget 250 KB).
+- Home lazy immersive tier: **310,744 B** gzipped (Three/TSL chunk, GSAP/
+  ScrollTrigger + Lenis, home motion island, 40k point binary, and lazy
+  portrait tiers) — below the 800 KB mobile / 2.5 MB desktop budgets;
+  `/welcome` lazy tier stays within the amended 1.2 MB cap; every
+  non-experience route loads 0 bytes of the lazy tier. The 4x CPU Web Vitals
+  trace remains environment-limited on this host (software WebGL /
+  contention); LCP element is the SSR home lead (`home-lead`) in its final
+  state.
 
 ## Required quality gates
 

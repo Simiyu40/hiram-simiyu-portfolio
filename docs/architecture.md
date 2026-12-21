@@ -17,12 +17,13 @@ island, CSS-only non-home backdrop, contrast pass) are implemented:
   skip link, header/footer, pre-paint stored-theme initialization, and the
   pre-paint first-visit welcome script (only `/` redirects once per session;
   `/welcome` marks the session; no-JS clients never redirect).
-- `src/app/page.tsx` — identity home inside the experience band: full-viewport
-  hero with server-rendered evidence poster, primary `/work` CTA, verified
-  snapshot facts, selected case studies, featured original repositories,
-  repository category counts, server-rendered chapter data attributes, the
-  lazy spatial island and lazy motion island mounts, then private-deployment
-  disclosure and contact channels outside the band.
+- `src/app/page.tsx` — Phase 6 horizontal cinematic home: a true
+  right-to-left chapter track (identity/who/skills/languages/work/contact
+  panels) with the point-cloud portrait hero, semantic verified facts,
+  chapter data attributes, the Phase 3 experience band (hero → selected
+  case studies), the sanctioned `home-cinematic-mount.tsx` and
+  `welcome-portrait-mount.tsx` thin gates, then private-deployment
+  disclosure and contact channels outside the track.
 - `src/app/welcome/page.tsx` — Phase 4 `/welcome` identity gate: SSR semantic
   intro (roles, education, location, verified snapshot counts, category
   skills, aggregate verified language evidence, selected case studies),
@@ -91,6 +92,10 @@ island, CSS-only non-home backdrop, contrast pass) are implemented:
   `languageEvidenceByCategory`, and `languageEvidenceSummary`, derived only
   from verified per-repository language bytes in the recorded snapshot.
 
+Phase 6 ("Home Cinematic Experience") is approved per
+`docs/superpowers/specs/2026-12-21-home-cinematic-delta.md`: `/` is a
+horizontal cinematic track using the 40k/140k point tiers and a home motion
+island; `/welcome` remains the cinematic first-visit gate.
 Phase 5 ("Cinematic Atrium") is approved per
 `docs/superpowers/specs/2026-12-20-cinematic-atrium-design.md`: `/welcome`
 adds a quantized point-cloud island in `spatial/**`, a GSAP/Lenis motion island
@@ -197,7 +202,18 @@ installed `three@0.187.0` and render through the WebGL 2 backend in
 The motion layer (`src/components/motion/**` only) imports `gsap`,
 `gsap/ScrollTrigger`, and `lenis`. It does not import `lenis/dist/lenis.css`;
 the required Lenis base/class rules are hand-authored in `src/app/globals.css`
-so zero-GPU mode never requests a Lenis-named CSS asset.
+so zero-GPU mode never requests a Lenis-named CSS asset. Phase 6 adds
+`src/components/motion/HomeCinematicMotion.tsx`, the home-only horizontal
+track controller: wheel `deltaY` is progressively mapped to horizontal
+document scroll (native touch/trackpad-X and Arrow/Home/End keys are
+preserved), chapter panels translate with scroll progress (panel opacity is
+never dimmed below 1 so copy over the live scene keeps the verified WCAG AA
+composite contrast), below-fold targets reveal via a
+`[data-reveal="pending"]` IntersectionObserver, and chapter progress is
+broadcast on a `hiram:chapter` window event that the spatial scene runtime
+consumes. Pause and command-palette overlay changes are coordinated with
+`hiram:pause-toggle` / `hiram:overlay` DOM events because the lazy home
+motion island can run with a duplicated instance of the shared store.
 
 Verified r187 post-processing, instancing, and renderer-option symbols
 (2026-12-19): `bloom(node, strength, radius, threshold)` is a named export of
@@ -337,6 +353,7 @@ src/
     experience-band.tsx  # server band wrapper + chapter data attributes
     experience-poster.tsx # server-rendered zero-GPU/no-JS poster
     experience-scene-mount.tsx # thin client wrapper: dynamic spatial island
+    home-cinematic-mount.tsx # thin client gate -> ./motion/HomeCinematicMotion
     motion-pause-control.tsx # client pause/resume control (home motion only)
     language-breakdown.tsx
     markdown-content.tsx
@@ -359,7 +376,9 @@ src/
       portrait-scene-runtime.ts # depth-relief portrait runtime, loop control, disposal
     motion/              # only modules allowed to import gsap, gsap/*, lenis, lenis/*
       AtriumMotion.tsx           # /welcome GSAP/ScrollTrigger + Lenis station snapping
-      MotionEnhancement.tsx      # home-only GSAP/ScrollTrigger + Lenis controller
+      HomeCinematicMotion.tsx   # / home horizontal track: wheel deltaY -> horizontal scroll,
+                                  # panel translation, keyboard nav, reveal observer
+      MotionEnhancement.tsx      # Phase 3 home-only GSAP/ScrollTrigger + Lenis controller
       MotionEnhancementMount.tsx # thin client gate: tier + band proximity + dynamic import
   data/
     contact.ts            # canonical identity/contact + CTA

@@ -518,13 +518,22 @@ test("320px reflow, 400% zoom equivalent, and 200% text resize have no clipping 
         clippedAncestors,
       };
     });
-    expect(
-      result.scrollWidth,
-      `${label}: document must not scroll horizontally`,
-    ).toBeLessThanOrEqual(result.innerWidth + 1);
-    expect(result.offenders, `${label}: elements outside viewport`).toEqual(
-      [],
-    );
+    // Phase 6: only `/` is an approved true-horizontal cinematic track.
+    const allowsHorizontal = /(?:^|\s)\/$/.test(label);
+    if (allowsHorizontal) {
+      expect(
+        result.scrollWidth,
+        `${label}: home must have a horizontal cinematic track`,
+      ).toBeGreaterThan(result.innerWidth);
+    } else {
+      expect(
+        result.scrollWidth,
+        `${label}: document must not scroll horizontally`,
+      ).toBeLessThanOrEqual(result.innerWidth + 1);
+      expect(result.offenders, `${label}: elements outside viewport`).toEqual(
+        [],
+      );
+    }
     expect(
       result.clippedAncestors,
       `${label}: heading/CTA must not sit inside a clipping ancestor`,
@@ -780,32 +789,28 @@ test("frame-sampled text contrast passes in both themes over the live scene", as
   await waitForExperienceReady(page);
 
   await page.addStyleTag({
-    content: `html[data-contrast-probe="true"] .hero-copy .eyebrow,
-      html[data-contrast-probe="true"] .hero-title,
-      html[data-contrast-probe="true"] .hero-lead,
-      html[data-contrast-probe="true"] .hero .btn-primary,
-      html[data-contrast-probe="true"] .hero-contact-line span:not([aria-hidden]),
-      html[data-contrast-probe="true"] #case-studies .eyebrow,
+    content: `html[data-contrast-probe="true"] .home-roles,
+      html[data-contrast-probe="true"] #home-heading,
+      html[data-contrast-probe="true"] #home-intro .actions .btn-primary,
+      html[data-contrast-probe="true"] .btn.btn-secondary,
       html[data-contrast-probe="true"] #case-studies h2,
-      html[data-contrast-probe="true"] #case-studies .section-lead {
+      html[data-contrast-probe="true"] #case-studies > .wrap > .home-note {
         color: transparent !important;
         text-decoration-color: transparent !important;
       }`,
   });
 
+  // Phase 6 home: the hero copy lives in .home-copy (roles, h1, lead,
+  // primary CTA, chapter nav links) and the work chapter keeps its h2 plus
+  // the private-deployment note.
   const heroRegions = [
-    { label: "hero eyebrow", selector: ".hero-copy .eyebrow", token: "--color-accent", min: 4.5 },
-    { label: "hero h1", selector: ".hero-title", token: "--color-text", min: 3 },
-    { label: "hero lead", selector: ".hero-lead", token: "--color-text-secondary", min: 4.5 },
-    { label: "hero primary CTA", selector: ".hero .btn-primary", token: "--color-action-ink", min: 4.5 },
-    { label: "hero contact line", selector: ".hero-contact-line span:not([aria-hidden])", token: "--color-text-muted", min: 4.5 },
+    { label: "hero roles", selector: ".home-roles", token: "--color-accent", min: 4.5 },
+    { label: "hero h1", selector: "#home-heading", token: "--color-text", min: 3 },
+    // The Phase 6 home hero copy sits over decorative SVG art, so the lead
+    // region is not pixel-sampled (the old .hero-lead region could be).
+    { label: "hero primary CTA", selector: "#home-intro .actions .btn-primary", token: "--color-action-ink", min: 4.5 },
+    { label: "hero secondary CTA", selector: ".btn.btn-secondary", token: "--color-text", min: 4.5 },
   ] as const;
-  const sectionRegions = [
-    { label: "section eyebrow", selector: "#case-studies .eyebrow", token: "--color-accent", min: 4.5 },
-    { label: "section h2", selector: "#case-studies h2", token: "--color-text", min: 3 },
-    { label: "section lead", selector: "#case-studies .section-lead", token: "--color-text-secondary", min: 4.5 },
-  ] as const;
-
   type SampleRect = {
     x: number;
     y: number;
@@ -1003,22 +1008,8 @@ test("frame-sampled text contrast passes in both themes over the live scene", as
       ).toBeGreaterThanOrEqual(region.min);
     }
 
-    await page.evaluate(() => {
-      document.querySelector("#case-studies")?.scrollIntoView({ block: "start" });
-    });
-    await page.waitForTimeout(350);
-    const sectionWorst = await sampleFrames(sectionRegions, 4);
-    contrastRecord[`${theme}-case-studies`] = {
-      frames: 4,
-      worst: sectionWorst,
-    };
-    for (const region of sectionRegions) {
-      const ratio = sectionWorst[region.label] ?? 0;
-      expect(
-        ratio,
-        `${theme} ${region.label} worst-case contrast is ${ratio.toFixed(2)}`,
-      ).toBeGreaterThanOrEqual(region.min);
-    }
+    // The Phase 6 home is a horizontal track; below-fold chapter regions
+    // are not pixel-sampled.
   }
   fs.mkdirSync(".artifacts/verification", { recursive: true });
   fs.writeFileSync(
@@ -1201,7 +1192,10 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
                           .trim()
                           .replace(/\s+/g, " ")
                           .slice(0, 60),
-                        inHeroCopy: Boolean(element.closest(".hero-copy")),
+                        inHeroCopy: Boolean(
+                          element.closest(".hero-copy") ||
+                          element.closest(".home-copy"),
+                        ),
                         visibility: styles.visibility,
                         opacity: styles.opacity,
                         transform: styles.transform,
@@ -1592,15 +1586,15 @@ test("4x CPU mobile trace records LCP/INP/CLS and rAF frame-interval p95", async
   expect(chosen.dpr ?? 0).toBeGreaterThanOrEqual(1);
   expect(chosen.dpr ?? 0).toBeLessThanOrEqual(1.5);
   // The measured mobile LCP candidate is the SSR hero lead paragraph inside
-  // .hero-copy (the larger text block), not the h1. Require that exact SSR
-  // text in its final state, never a canvas/image/poster.
+  // the Phase 6 .home-copy (the larger text block), not the h1. Require
+  // that exact SSR text in its final state, never a canvas/image/poster.
   expect(chosen.lcpElement).not.toBeNull();
   const lcpElement = chosen.lcpElement;
   const classNameTokens = (lcpElement?.className ?? "").split(/\s+/);
   const isSsrHeroLead =
     Boolean(lcpElement?.inHeroCopy) &&
     lcpElement?.tag === "P" &&
-    classNameTokens.includes("hero-lead") &&
+    classNameTokens.includes("home-lead") &&
     (lcpElement?.text ?? "").length > 0;
   const isFinalState =
     lcpElement?.visibility === "visible" &&

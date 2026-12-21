@@ -35,6 +35,7 @@ import {
 } from "@/lib/adaptive-pixel-ratio";
 import {
   getExperienceState,
+  setExperienceChapter,
   setExperienceMotionEnabled,
   setExperienceSceneFailed,
   setExperienceTier,
@@ -469,6 +470,11 @@ export async function startSpatialScene({
   let pointerY = 0;
   let rotationZ = 0;
 
+  const onChapterEvent = (event: Event) => {
+    const chapter = Number((event as CustomEvent<number>).detail);
+    if (Number.isFinite(chapter)) setExperienceChapter(chapter);
+  };
+
   const applyPalette = () => {
     accentUniform.value.set(readCssColor("--color-accent", "#F4CB7E"));
     borderUniform.value.set(readCssColor("--color-border", "#9AA6BC"));
@@ -517,6 +523,7 @@ export async function startSpatialScene({
     unsubscribeState = null;
     if (typeof window !== "undefined") {
       window.removeEventListener("hiram-theme-change", schedulePaletteUpdate);
+      window.removeEventListener("hiram:chapter", onChapterEvent);
     }
     schemeQuery?.removeEventListener("change", schedulePaletteUpdate);
     schemeQuery = null;
@@ -786,6 +793,7 @@ export async function startSpatialScene({
     });
     resizeObserver.observe(container);
 
+    window.addEventListener("hiram:chapter", onChapterEvent);
     unsubscribeState = subscribeExperienceState(syncLoop);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 

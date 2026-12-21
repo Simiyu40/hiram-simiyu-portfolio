@@ -79,13 +79,17 @@ function PaletteDialog({
     const overlayFrame = requestAnimationFrame(() => {
       incrementExperienceOverlay();
       overlayApplied = true;
+      window.dispatchEvent(new CustomEvent("hiram:overlay", { detail: true }));
     });
     return () => {
       cancelAnimationFrame(populateFrame);
       cancelAnimationFrame(overlayFrame);
       document.body.style.overflow = previousOverflow;
       if (dialog.open) dialog.close();
-      if (overlayApplied) decrementExperienceOverlay();
+      if (overlayApplied) {
+        decrementExperienceOverlay();
+        window.dispatchEvent(new CustomEvent("hiram:overlay", { detail: false }));
+      }
     };
   }, []);
 

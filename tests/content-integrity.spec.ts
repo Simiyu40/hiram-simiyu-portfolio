@@ -214,12 +214,16 @@ test("application source respects banned API, rendering, and privacy boundaries"
         const allowedWelcomeMotionMount =
           file === "src/components/welcome-motion-mount.tsx" &&
           specifier === "./motion/AtriumMotion";
+        const allowedHomeMotionMount =
+          file === "src/components/home-cinematic-mount.tsx" &&
+          specifier === "./motion/HomeCinematicMotion";
         if (
           !file.startsWith(spatialPathPrefix) &&
           !allowedEligibility &&
           !allowedMount &&
           !allowedWelcomeMount &&
-          !allowedWelcomeMotionMount
+          !allowedWelcomeMotionMount &&
+          !allowedHomeMotionMount
         ) {
           spatialImporters.push(`${file}: ${specifier}`);
         }
@@ -337,8 +341,10 @@ test("application source respects banned API, rendering, and privacy boundaries"
   ).toEqual([
     path.join("src", "components", "command-palette.tsx"),
     path.join("src", "components", "experience-scene-mount.tsx"),
+    path.join("src", "components", "home-cinematic-mount.tsx"),
     path.join("src", "components", "motion-pause-control.tsx"),
     path.join("src", "components", "motion", "AtriumMotion.tsx"),
+    path.join("src", "components", "motion", "HomeCinematicMotion.tsx"),
     path.join("src", "components", "motion", "MotionEnhancement.tsx"),
     path.join("src", "components", "motion", "MotionEnhancementMount.tsx"),
     path.join("src", "components", "route-backdrop.tsx"),
@@ -393,13 +399,19 @@ test("application source respects banned API, rendering, and privacy boundaries"
   expect(motionSource).toContain('closest("[data-lenis-prevent]")');
   expect(motionSource).toContain("gsap.ticker.lagSmoothing(0)");
 
-  // The home band wires the motion mount next to the GPU mount, and the
+  // The home band wires the GPU mount only (Phase 6 moved the home motion
+  // island to the sanctioned home-cinematic-mount thin wrapper), and the
   // header hosts the home-only pause control.
   const bandText = fs.readFileSync(
     path.join("src", "components", "experience-band.tsx"),
     "utf8",
   );
-  expect(bandText).toContain("MotionEnhancementMount");
+  expect(bandText).not.toContain("MotionEnhancementMount");
+  const homeCinematicMountText = fs.readFileSync(
+    path.join("src", "components", "home-cinematic-mount.tsx"),
+    "utf8",
+  );
+  expect(homeCinematicMountText).toContain('import("./motion/HomeCinematicMotion")');
   const headerText = fs.readFileSync(
     path.join("src", "components", "site-header.tsx"),
     "utf8",
