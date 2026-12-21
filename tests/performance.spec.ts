@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import {
   BASE_URL,
   experienceRoutes,
+  isAtriumPointAsset,
   isDeferredArtRequest,
   isLazyArtRequest,
   isThreeAssetRequest,
@@ -115,8 +116,8 @@ test("critical shell stays within 250 KB gzipped on every route with no 3D or re
         `${route} must load zero bytes of the experience lazy tier`,
       ).toBe(0);
       expect(
-        requestUrls.filter(isLazyArtRequest),
-        `${route} must not request the island-loaded portrait art`,
+        requestUrls.filter((url) => isLazyArtRequest(url) || isAtriumPointAsset(url)),
+        `${route} must not request island-loaded portrait art or point binaries`,
       ).toEqual([]);
     }
 

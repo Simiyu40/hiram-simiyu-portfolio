@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AtriumPoster } from "@/components/atrium-poster";
 import { CaseStudyCard } from "@/components/cards";
+import { WelcomeMotionMount } from "@/components/welcome-motion-mount";
 import { WelcomePortraitMount } from "@/components/welcome-portrait-mount";
 import { identity, primaryEmail } from "@/data/contact";
 import {
@@ -41,11 +42,13 @@ export default function WelcomePage() {
   const maxShare = topLanguages[0]?.share ?? 1;
 
   return (
-    <main className="atrium" id="main-content" tabIndex={-1}>
+    <main className="atrium" data-atrium-track="" id="main-content" tabIndex={-1}>
       <section
         aria-labelledby="welcome-heading"
         className="atrium-hero"
+        data-atrium-station="0"
         data-welcome-band=""
+        id="welcome-intro"
       >
         <div aria-hidden="true" className="atrium-hero-backdrop">
           <span className="atrium-halo atrium-halo-outer" />
@@ -80,6 +83,13 @@ export default function WelcomePage() {
               {identity.location.display} · {identity.education.degree},{" "}
               {identity.education.institution} ({identity.education.status})
             </p>
+            <nav aria-label="Welcome chapters" className="atrium-chapter-nav">
+              <a href="#welcome-who">Who</a>
+              <a href="#welcome-skills">Skills</a>
+              <a href="#welcome-languages">Languages</a>
+              <a href="#welcome-work">Work</a>
+              <a href="#welcome-contact">Contact</a>
+            </nav>
           </div>
 
           <div className="atrium-portrait-stage">
@@ -89,9 +99,14 @@ export default function WelcomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="who-heading" className="section atrium-section">
+      <section
+        aria-labelledby="who-heading"
+        className="section atrium-section"
+        data-atrium-station="1"
+        id="welcome-who"
+      >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-atrium-reveal="">
             <p className="eyebrow">Who I am</p>
             <h2 id="who-heading">A developer&apos;s work, shown through evidence</h2>
             <p className="section-lead">
@@ -177,9 +192,11 @@ export default function WelcomePage() {
       <section
         aria-labelledby="skills-heading"
         className="section section-alt atrium-section"
+        data-atrium-station="2"
+        id="welcome-skills"
       >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-atrium-reveal="">
             <p className="eyebrow">Skills &amp; areas of work</p>
             <h2 id="skills-heading">What the repositories show</h2>
             <p className="section-lead">
@@ -221,9 +238,14 @@ export default function WelcomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="languages-heading" className="section atrium-section">
+      <section
+        aria-labelledby="languages-heading"
+        className="section atrium-section"
+        data-atrium-station="3"
+        id="welcome-languages"
+      >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-atrium-reveal="">
             <p className="eyebrow">Language evidence</p>
             <h2 id="languages-heading">Strongest languages by verified share</h2>
             <p className="section-lead">
@@ -282,9 +304,11 @@ export default function WelcomePage() {
       <section
         aria-labelledby="welcome-work-heading"
         className="section section-alt atrium-section"
+        data-atrium-station="4"
+        id="welcome-work"
       >
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-atrium-reveal="">
             <p className="eyebrow">Selected case studies</p>
             <h2 id="welcome-work-heading">Start with the evidence</h2>
             <p className="section-lead">
@@ -298,7 +322,11 @@ export default function WelcomePage() {
               <CaseStudyCard key={study.id} study={study} />
             ))}
           </div>
-          <p className="atrium-cta-row">
+          <p
+            className="atrium-cta-row"
+            data-atrium-station="5"
+            id="welcome-contact"
+          >
             <Link className="btn btn-primary" href="/">
               Enter portfolio
             </Link>
@@ -308,6 +336,8 @@ export default function WelcomePage() {
           </p>
         </div>
       </section>
+
+      <WelcomeMotionMount />
     </main>
   );
 }

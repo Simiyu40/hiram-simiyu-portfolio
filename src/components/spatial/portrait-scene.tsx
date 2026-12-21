@@ -11,6 +11,7 @@ import {
 export interface PortraitSceneProps {
   readonly forceWebGL: boolean;
   readonly src: string;
+  readonly pointsSource?: string;
   readonly onReady?: () => void;
   readonly onError?: (error: unknown) => void;
 }
@@ -23,6 +24,7 @@ export interface PortraitSceneProps {
 export function PortraitSceneView({
   forceWebGL,
   src,
+  pointsSource,
   onReady,
   onError,
 }: PortraitSceneProps) {
@@ -30,11 +32,13 @@ export function PortraitSceneView({
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
   const srcRef = useRef(src);
+  const pointsSourceRef = useRef(pointsSource);
 
   useEffect(() => {
     onReadyRef.current = onReady;
     onErrorRef.current = onError;
     srcRef.current = src;
+    pointsSourceRef.current = pointsSource;
   });
 
   useEffect(() => {
@@ -48,6 +52,7 @@ export function PortraitSceneView({
       container,
       forceWebGL,
       source: srcRef.current,
+      pointsSource: pointsSourceRef.current,
       onReady: () => onReadyRef.current?.(),
       onError: (error) => onErrorRef.current?.(error),
     })

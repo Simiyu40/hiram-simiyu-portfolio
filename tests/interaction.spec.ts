@@ -50,6 +50,11 @@ test.describe("theme behavior with system dark default", () => {
     expect(light.toggleText).toBe("Light");
 
     await page.reload({ waitUntil: "networkidle" });
+    // Wait for hydration: SSR first paints the generic theme label.
+    await expect(page.locator(".theme-toggle")).toHaveAttribute(
+      "aria-label",
+      "Current theme: light. Switch to dark theme.",
+    );
     const reloaded = await themeSnapshot(page);
     expect(reloaded.attr).toBe("light");
     expect(reloaded.stored).toBe("light");
@@ -91,6 +96,10 @@ test.describe("theme behavior with system light default", () => {
     expect(dark.label).toBe("Current theme: dark. Switch to light theme.");
 
     await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator(".theme-toggle")).toHaveAttribute(
+      "aria-label",
+      "Current theme: dark. Switch to light theme.",
+    );
     const reloaded = await themeSnapshot(page);
     expect(reloaded.attr).toBe("dark");
     expect(reloaded.stored).toBe("dark");

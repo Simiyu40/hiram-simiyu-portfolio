@@ -7,6 +7,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import {
   BASE_URL,
   forceFastNetwork,
+  isAtriumPointAsset,
   isDeferredArtRequest,
   isLazyArtRequest,
   lazyTierUrls,
@@ -14,7 +15,7 @@ import {
   scriptContents,
 } from "./helpers";
 
-const MOBILE_LAZY_3D_BUDGET_BYTES = 800 * 1024;
+const MOBILE_LAZY_3D_BUDGET_BYTES = 1200 * 1024; // Phase 5 amendment for /welcome only
 const DEFERRED_BANNER_BUDGET_BYTES = 170 * 1024;
 
 function trackRequests(page: Page): string[] {
@@ -417,7 +418,7 @@ test.describe("reduced motion welcome", () => {
   });
 });
 
-test("welcome lazy tier stays within the mobile 800 KB budget", async ({
+test("welcome lazy tier stays within the amended 1.2 MB mobile budget", async ({
   browser,
   request,
 }) => {
@@ -446,8 +447,14 @@ test("welcome lazy tier stays within the mobile 800 KB budget", async ({
     expect(lazyUrls.size).toBeGreaterThan(0);
     const lazyResources = resources.filter(
       (resource) =>
-        lazyUrls.has(resource.url) || isLazyArtRequest(resource.url),
+        lazyUrls.has(resource.url) ||
+        isLazyArtRequest(resource.url) ||
+        isAtriumPointAsset(resource.url),
     );
+    expect(
+      urls.some((url) => isAtriumPointAsset(url)),
+      "the point binary must be part of the /welcome lazy tier",
+    ).toBe(true);
     expect(
       lazyResources.some((resource) => isLazyArtRequest(resource.url)),
       "the full portrait art must load as part of the lazy tier",

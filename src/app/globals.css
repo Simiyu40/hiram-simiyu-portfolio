@@ -2716,6 +2716,10 @@ html[data-motion-ready="true"] [data-reveal="in"] {
 
 .atrium-section {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
 }
 
 .atrium-fact-card,
@@ -2907,5 +2911,98 @@ html[data-motion-ready="true"] [data-reveal="in"] {
   .atrium-language-repos {
     grid-column: 2 / -1;
     text-align: left;
+  }
+}
+
+/* Phase 5 — cinematic chapter navigation and HUD */
+
+.atrium-chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.atrium-chapter-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.atrium-chapter-nav a:hover,
+.atrium-chapter-nav a:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.atrium-hud {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0 var(--gutter) 1rem;
+  pointer-events: none;
+}
+
+.atrium-hud-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  pointer-events: auto;
+}
+
+.atrium-hud-stop,
+.atrium-hud-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-scrim-strong);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+
+.atrium-hud-stop[data-on="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.atrium-hud-index {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The HUD is decorative; never let it cover a focused control. */
+body:has(:focus) .atrium-hud {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 40rem) {
+  .atrium-hud-stop span:last-child {
+    display: none;
   }
 }

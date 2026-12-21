@@ -20,6 +20,7 @@ import {
   WebGPURenderer,
 } from "three/webgpu";
 import {
+  attribute,
   float,
   max,
   mix,
@@ -30,6 +31,11 @@ import {
   vec3,
 } from "three/tsl";
 
+import {
+  decodeAtriumShape,
+  loadAtriumPoints,
+  type AtriumPointData,
+} from "./atrium-points-runtime";
 import {
   createAdaptivePixelRatio,
   effectivePixelRatio,
@@ -68,6 +74,7 @@ export interface PortraitSceneOptions {
   readonly container: HTMLElement;
   readonly forceWebGL: boolean;
   readonly source: string;
+  readonly pointsSource?: string;
   readonly onReady?: () => void;
   readonly onError?: (error: unknown) => void;
 }
@@ -200,6 +207,7 @@ export async function startPortraitScene({
   container,
   forceWebGL,
   source,
+  pointsSource,
   onReady,
   onError,
 }: PortraitSceneOptions): Promise<PortraitSceneHandle> {
@@ -252,6 +260,14 @@ export async function startPortraitScene({
   let haloMesh: Mesh | null = null;
   let outerHaloMesh: Mesh | null = null;
   let pointsMesh: Points | null = null;
+  let atriumData: AtriumPointData | null = null;
+  let atriumGeometry: BufferGeometry | null = null;
+  let atriumMaterial: PointsNodeMaterial | null = null;
+  let atriumPointsMesh: Points | null = null;
+  let atriumPositions: Float32Array | null = null;
+  let atriumTarget: Float32Array | null = null;
+  let atriumStation = -1;
+  let atriumEntrance = 0;
 
   let adaptive: AdaptivePixelRatioState = createAdaptivePixelRatio({
     cap: getPortraitDprCap(),
@@ -306,6 +322,14 @@ export async function startPortraitScene({
     geometries.clear();
     for (const material of materials) material.dispose();
     materials.clear();
+    atriumGeometry?.dispose();
+    atriumGeometry = null;
+    atriumMaterial?.dispose();
+    atriumMaterial = null;
+    atriumData = null;
+    atriumPositions = null;
+    atriumTarget = null;
+    atriumPointsMesh = null;
     portraitTexture?.dispose();
     portraitTexture = null;
     scene.clear();
@@ -320,6 +344,8 @@ export async function startPortraitScene({
     delete container.dataset.portraitPaused;
     delete container.dataset.portraitSuspended;
     delete container.dataset.portraitModel;
+    delete container.dataset.atriumPoints;
+    delete container.dataset.atriumStation;
     Promise.resolve(renderer.dispose()).catch(() => undefined);
     if (pendingPortraitDispose === dispose) pendingPortraitDispose = null;
     if (isActiveRuntime()) {
@@ -362,6 +388,20 @@ export async function startPortraitScene({
     isRunning = true;
     previousTimestamp = 0;
     animationFrame = requestAnimationFrame(renderFrame);
+  };
+
+  const syncAtriumStation = () => {
+    if (disposed || !atriumData || !atriumTarget) return;
+    const station = getExperienceState().atriumStation;
+    if (station === atriumStation) return;
+    atriumStation = station;
+    const shapeIndex = Math.min(
+      station,
+      Math.max(atriumData.shapes.length - 1, 0),
+    );
+    const shape = atriumData.shapes[shapeIndex];
+    if (shape) decodeAtriumShape(shape, atriumTarget);
+    container.dataset.atriumStation = String(station);
   };
 
   const syncLoop = () => {
@@ -448,6 +488,20 @@ export async function startPortraitScene({
           : Math.min((timestamp - previousTimestamp) / 1000, 0.1);
       previousTimestamp = timestamp;
       elapsed += delta;
+
+      if (atriumData && atriumPositions && atriumTarget && atriumGeometry) {
+        syncAtriumStation();
+        atriumEntrance = Math.min(1, atriumEntrance + delta * 0.45);
+        const ease = 0.012 + atriumEntrance * 0.055;
+        const positions = atriumPositions;
+        const target = atriumTarget;
+        for (let index = 0; index < positions.length; index += 1) {
+          positions[index] =
+            (positions[index] ?? 0) +
+            ((target[index] ?? 0) - (positions[index] ?? 0)) * ease;
+        }
+        atriumGeometry.getAttribute("position").needsUpdate = true;
+      }
 
       pointerX += (targetPointerX - pointerX) * 0.06;
       pointerY += (targetPointerY - pointerY) * 0.06;
@@ -567,6 +621,55 @@ export async function startPortraitScene({
     pointsMesh.name = "welcome-portrait-particles";
     portraitGroup.add(pointsMesh);
 
+    if (pointsSource) {
+      atriumData = await loadAtriumPoints(pointsSource);
+      const firstShape = atriumData.shapes[0];
+      if (!firstShape) throw new Error("Atrium point binary has no shapes");
+      const count = atriumData.count;
+      atriumPositions = new Float32Array(count * 3);
+      atriumTarget = new Float32Array(count * 3);
+      decodeAtriumShape(firstShape, atriumTarget);
+      // Entrance: points begin as a loose swirl and gather into the portrait.
+      const pointRandom = seededRandom(0xa71b1);
+      for (let index = 0; index < count; index += 1) {
+        const offset = index * 3;
+        const angle = pointRandom() * Math.PI * 2;
+        const radius = 0.45 + pointRandom() * 1.05;
+        atriumPositions[offset] = Math.cos(angle) * radius;
+        atriumPositions[offset + 1] = Math.sin(angle) * radius * 0.72;
+        atriumPositions[offset + 2] = (pointRandom() - 0.5) * 0.6;
+      }
+      const luminance = new Float32Array(count);
+      for (let index = 0; index < count; index += 1) {
+        luminance[index] = (firstShape.luminance[index] ?? 0) / 255;
+      }
+      atriumGeometry = new BufferGeometry();
+      atriumGeometry.setAttribute(
+        "position",
+        new Float32BufferAttribute(atriumPositions, 3),
+      );
+      atriumGeometry.setAttribute(
+        "aLum",
+        new Float32BufferAttribute(luminance, 1),
+      );
+      atriumMaterial = new PointsNodeMaterial({
+        colorNode: mix(
+          borderUniform,
+          accentUniform,
+          attribute("aLum", "float").mul(0.65),
+        ),
+        size: 0.018,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+      });
+      atriumPointsMesh = new Points(atriumGeometry, atriumMaterial);
+      atriumPointsMesh.name = "atrium-point-cloud";
+      atriumPointsMesh.frustumCulled = false;
+      portraitGroup.add(atriumPointsMesh);
+      container.dataset.atriumPoints = String(count);
+    }
+
     await Promise.race([
       renderer.init(),
       new Promise<never>((_, reject) => {
@@ -619,7 +722,10 @@ export async function startPortraitScene({
     });
     resizeObserver.observe(container);
 
-    unsubscribeState = subscribeExperienceState(syncLoop);
+    unsubscribeState = subscribeExperienceState(() => {
+      syncAtriumStation();
+      syncLoop();
+    });
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     container.dataset.portraitState = "ready";

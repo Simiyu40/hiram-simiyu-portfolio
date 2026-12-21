@@ -158,6 +158,21 @@ first-visit redirect is exercised only by its dedicated tests.
   direction), layout inline scripts (stored theme + first-visit welcome), and
   no student IDs or secrets in source or snapshot.
 
+## Phase 5 "Cinematic Atrium" verification plan
+
+`tests/atrium.spec.ts` now covers point-binary header/size/generator
+provenance, six SSR chapters and chapter nav without JS, lazy point-cloud
+render with `data-atrium-points` / `data-atrium-station` morph state, GSAP/Lenis
+lazy loading only on `/welcome`, reduced-motion static parity, and native
+anchor navigation. `tests/welcome.spec.ts` verifies the amended 1.2 MB mobile
+lazy budget with point binaries included, plus pause/resume, DPR caps, resize
+clamp, off-screen/hidden suspension, context-loss and missing-art fallback.
+`tests/performance.spec.ts` re-measured the 250 KB critical shell at ≤237.3 KB
+across 32 routes. Final full run: **109 passed, 0 assertion failures**, with a
+single Chromium worker SIGSEGV on the focus-not-obscured test; that test was
+re-run standalone and passed, so all 110 assertions pass. The environment
+crash is recorded rather than hidden.
+
 ## Latest reviewed run
 
 2026-12-19 — `npm run test:site` with local Chromium on branch

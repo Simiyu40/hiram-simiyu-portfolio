@@ -24,6 +24,14 @@ export function WelcomePortrait({ src }: { src: string }) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<LoadedPortraitScene | null>(null);
   const [readyAttempt, setReadyAttempt] = useState<number | null>(null);
+  // This island only mounts after hydration, so the tier can be chosen from
+  // matchMedia without a synchronous setState-in-effect.
+  const [pointsSource] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(min-width: 900px)").matches
+      ? "/atrium/portrait-points-140k.bin"
+      : "/atrium/portrait-points-60k.bin",
+  );
   const stageRef = useRef<HTMLDivElement>(null);
 
   const chain = tier ? getGpuTierChain(tier) : [];
@@ -129,6 +137,7 @@ export function WelcomePortrait({ src }: { src: string }) {
           key={attempt}
           onError={handleError}
           onReady={handleReady}
+          pointsSource={pointsSource ?? undefined}
           src={src}
         />
       ) : null}

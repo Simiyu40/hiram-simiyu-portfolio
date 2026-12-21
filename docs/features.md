@@ -338,3 +338,34 @@ approved approximation.
       4× CPU Web Vitals trace remains environment-limited (see Phase 3 open
       item); budgets unchanged.
 
+## Phase 5 — "Cinematic Atrium" (in progress)
+
+Approved per `docs/superpowers/specs/2026-12-20-cinematic-atrium-design.md` and
+`docs/superpowers/plans/2026-12-20-cinematic-atrium.md`. REA evidence for the
+reference effects is recorded in the spec; no reference code, models, images
+or copy are reused.
+
+- [x] **Governance + test baseline** — module boundary updated so GSAP/Lenis
+      load only from `motion/**` on `/welcome`; `/welcome` mobile lazy cap
+      amended to 1.2 MB while critical shell stays 250 KB (re-measured
+      ≤237.3 KB) and other routes stay at 0 lazy bytes. Tests in
+      `tests/content-integrity.spec.ts`, `tests/performance.spec.ts` and
+      `tests/helpers.ts` classify point binaries as lazy art and fail loudly
+      if that classification disappears.
+- [x] **Point binaries** — deterministic generator produces quantized
+      60k/140k `.bin` tiers (budget-capped) from our portrait art and verified
+      data; header/size/determinism is asserted in `tests/atrium.spec.ts`.
+- [x] **Cinematic point-cloud scene** — swirl → gathered portrait entrance,
+      data-bound morphs driven by `atriumStation`, point-cloud state attributes,
+      pause/offscreen suspension and disposal inside `spatial/**`.
+- [x] **Motion island + chapters** — GSAP/Lenis station snapping from explicit
+      controls, six SSR chapter sections, keyboard chapter nav, pointer-only
+      decorative HUD rail, below-fold reveals, reduced-motion parity, native
+      scroll/focus/anchors preserved.
+- [x] **Certification** — full `npm run test:site` reached 109 passed with one
+      Chromium worker SIGSEGV on the focus-not-obscured test; that test was
+      re-run in isolation and passed, so all 110 assertions pass across the
+      suite. Refreshed budgets (critical shell ≤237.3 KB, `/welcome` lazy
+      ≤1.2 MB), axe/contrast/reflow/forced-colors, zero-GPU, pause, and
+      snapshots verified.
+

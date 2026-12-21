@@ -211,11 +211,15 @@ test("application source respects banned API, rendering, and privacy boundaries"
         const allowedWelcomeMount =
           file === "src/components/welcome-portrait-mount.tsx" &&
           specifier === "./spatial/WelcomePortrait";
+        const allowedWelcomeMotionMount =
+          file === "src/components/welcome-motion-mount.tsx" &&
+          specifier === "./motion/AtriumMotion";
         if (
           !file.startsWith(spatialPathPrefix) &&
           !allowedEligibility &&
           !allowedMount &&
-          !allowedWelcomeMount
+          !allowedWelcomeMount &&
+          !allowedWelcomeMotionMount
         ) {
           spatialImporters.push(`${file}: ${specifier}`);
         }
@@ -334,6 +338,7 @@ test("application source respects banned API, rendering, and privacy boundaries"
     path.join("src", "components", "command-palette.tsx"),
     path.join("src", "components", "experience-scene-mount.tsx"),
     path.join("src", "components", "motion-pause-control.tsx"),
+    path.join("src", "components", "motion", "AtriumMotion.tsx"),
     path.join("src", "components", "motion", "MotionEnhancement.tsx"),
     path.join("src", "components", "motion", "MotionEnhancementMount.tsx"),
     path.join("src", "components", "route-backdrop.tsx"),
@@ -341,11 +346,13 @@ test("application source respects banned API, rendering, and privacy boundaries"
     path.join("src", "components", "spatial", "WebGLScene.tsx"),
     path.join("src", "components", "spatial", "WebGPUScene.tsx"),
     path.join("src", "components", "spatial", "WelcomePortrait.tsx"),
+    path.join("src", "components", "spatial", "atrium-points-runtime.ts"),
     path.join("src", "components", "spatial", "portrait-scene-runtime.ts"),
     path.join("src", "components", "spatial", "portrait-scene.tsx"),
     path.join("src", "components", "spatial", "spatial-scene-runtime.ts"),
     path.join("src", "components", "spatial", "spatial-scene.tsx"),
     path.join("src", "components", "theme-toggle.tsx"),
+    path.join("src", "components", "welcome-motion-mount.tsx"),
     path.join("src", "components", "welcome-portrait-mount.tsx"),
     path.join("src", "lib", "experience-state.ts"),
     path.join("src", "lib", "spatial-eligibility.ts"),

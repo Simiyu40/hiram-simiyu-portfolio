@@ -15,6 +15,8 @@ export interface ExperienceState {
   readonly overlayOpen: number;
   readonly chapter: number;
   readonly progress: number;
+  readonly atriumStation: number;
+  readonly atriumProgress: number;
   readonly pointer: ExperiencePointer;
   readonly theme: ExperienceTheme;
   readonly sceneFailed: boolean;
@@ -27,6 +29,8 @@ const INITIAL_STATE: ExperienceState = {
   overlayOpen: 0,
   chapter: 0,
   progress: 0,
+  atriumStation: 0,
+  atriumProgress: 0,
   pointer: { x: 0, y: 0 },
   theme: null,
   sceneFailed: false,
@@ -94,6 +98,22 @@ export function setExperienceProgress(progress: number): void {
   publish({ progress: next });
 }
 
+export function setAtriumStation(index: number): void {
+  const next = Number.isFinite(index)
+    ? Math.max(0, Math.min(5, Math.round(index)))
+    : 0;
+  if (currentState.atriumStation === next) return;
+  publish({ atriumStation: next });
+}
+
+export function setAtriumProgress(progress: number): void {
+  const next = Number.isFinite(progress)
+    ? Math.max(0, Math.min(1, progress))
+    : 0;
+  if (Math.abs(currentState.atriumProgress - next) < 0.002) return;
+  publish({ atriumProgress: next });
+}
+
 export function setExperiencePointer(x: number, y: number): void {
   const nextX = Number.isFinite(x) ? Math.max(-1, Math.min(1, x)) : 0;
   const nextY = Number.isFinite(y) ? Math.max(-1, Math.min(1, y)) : 0;
@@ -127,6 +147,8 @@ export function resetExperienceRuntime(): void {
     userPaused: false,
     chapter: 0,
     progress: 0,
+    atriumStation: 0,
+    atriumProgress: 0,
     pointer: { x: 0, y: 0 },
     sceneFailed: false,
   });

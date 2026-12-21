@@ -122,6 +122,17 @@ export function isDeferredArtRequest(url: string): boolean {
   }
 }
 
+/** Phase 5 cinematic point binaries are lazy-tier assets, not critical shell. */
+export function isAtriumPointAsset(url: string): boolean {
+  try {
+    return /^\/atrium\/portrait-points-(?:60k|100k|140k|200k)\.bin$/.test(
+      new URL(url).pathname,
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Match only the request pathname, not query strings. Next.js RSC prefetch
  * hashes can contain arbitrary substrings such as "tsl".
@@ -284,6 +295,10 @@ export async function lazyTierUrls(
   const declared = readDeclaredLazyChunks();
   const urls = new Set<string>();
   for (const url of new Set(requestUrls)) {
+    if (isAtriumPointAsset(url)) {
+      urls.add(url);
+      continue;
+    }
     const basename = requestBasename(url);
     if (basename && declared.has(basename)) {
       urls.add(url);

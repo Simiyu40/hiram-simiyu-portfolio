@@ -52,6 +52,18 @@ island, CSS-only non-home backdrop, contrast pass) are implemented:
   perspective/gradient layers and scrim (static in normal and reduced motion)
   with a small client idle deferrer that applies the compressed banner art
   after the critical shell; no Three/GSAP/Lenis.
+- `scripts/generate-atrium-points.mjs` — deterministic ImageMagick/Node
+  generator for quantized point binaries (`public/atrium/portrait-points-*.bin`)
+  sourced from our portrait derivative and the verified GitHub snapshot; no
+  reference assets or new npm dependencies.
+- `src/components/spatial/atrium-points-runtime.ts` — pure loader/decoder for
+  the point binaries; `portrait-scene-runtime.ts` renders the point cloud and
+  morphs it from the shared `atriumStation` state.
+- `src/components/motion/AtriumMotion.tsx` — the only GSAP/ScrollTrigger +
+  Lenis module on `/welcome`: station snapping, HUD, and below-fold reveals;
+  native scroll remains authoritative.
+- `src/components/welcome-motion-mount.tsx` — sanctioned thin wrapper that
+  dynamically imports `./motion/AtriumMotion` only on `/welcome`.
 - `src/components/spatial/**` — the only Three.js/TSL island: tier hooks, lazy
   scene imports, WebGPU and forced-WebGL 2 scenes over the shared Evidence
   Lattice runtime, data-bound semantic lattice from `experience-scene-spec.ts`,
@@ -79,8 +91,12 @@ island, CSS-only non-home backdrop, contrast pass) are implemented:
   `languageEvidenceByCategory`, and `languageEvidenceSummary`, derived only
   from verified per-repository language bytes in the recorded snapshot.
 
-No sandbox, backend, CMS, or unapproved Phase 3+/4+ item exists yet. Phase 4
-is implemented on `main` per `docs/superpowers/specs/2026-12-19-atrium-design.md`.
+Phase 5 ("Cinematic Atrium") is approved per
+`docs/superpowers/specs/2026-12-20-cinematic-atrium-design.md`: `/welcome`
+adds a quantized point-cloud island in `spatial/**`, a GSAP/Lenis motion island
+in `motion/**` with station snapping, six semantic chapter sections, and a
+deterministic point-binary generator. No sandbox, backend, CMS, or unapproved
+Phase 3+/4+/5+ item exists yet.
 
 ## Pinned stack
 
@@ -326,6 +342,7 @@ src/
     markdown-content.tsx
     repository-detail.tsx
     route-backdrop.tsx   # layered non-home backdrop (CSS layers + idle art deferrer)
+    welcome-motion-mount.tsx # thin client gate -> ./motion/AtriumMotion
     site-footer.tsx
     site-header.tsx      # server component building verified palette commands
     theme-toggle.tsx     # client island: persisted theme switch
@@ -337,9 +354,11 @@ src/
       WebGLScene.tsx           # forced-WebGL 2 scene (forceWebGL: true)
       WebGPUScene.tsx          # preferred WebGPU scene
       WelcomePortrait.tsx      # /welcome portrait tier state + fallback chain
+      atrium-points-runtime.ts # pure point-binary loader/decoder
       portrait-scene.tsx       # shared client wrapper for both portrait tiers
       portrait-scene-runtime.ts # depth-relief portrait runtime, loop control, disposal
     motion/              # only modules allowed to import gsap, gsap/*, lenis, lenis/*
+      AtriumMotion.tsx           # /welcome GSAP/ScrollTrigger + Lenis station snapping
       MotionEnhancement.tsx      # home-only GSAP/ScrollTrigger + Lenis controller
       MotionEnhancementMount.tsx # thin client gate: tier + band proximity + dynamic import
   data/

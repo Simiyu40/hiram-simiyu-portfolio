@@ -13,7 +13,7 @@ same-origin image derivatives).
 | --- | --- | --- |
 | Critical SSR shell | Initial HTML, critical CSS, core JS, same-origin fonts, and initial same-origin image bytes (e.g. the small 420px `/welcome` poster); no Three.js/TSL, GSAP/Lenis, island-loaded full portrait, or deferred banner art | **≤ 250 KB** |
 | Deferred decorative art | Banner WebP loaded by `RouteBackdrop` only after the critical shell is idle on non-experience routes (never referenced by critical CSS/HTML) | **≤ 170 KB** |
-| Mobile lazy immersive tier | Additional compressed assets after critical shell on mobile, **experience routes only (`/` and `/welcome`)**: Three.js + TSL + app code + `/welcome` full portrait art; `/` also GSAP/ScrollTrigger + Lenis | **≤ 800 KB** |
+| Mobile lazy immersive tier | Additional compressed assets after critical shell on mobile, **experience routes only (`/` and `/welcome`)**: Three.js + TSL + app code + `/welcome` full portrait art and cinematic point binaries; `/` and (Phase 5) `/welcome` also GSAP/ScrollTrigger + Lenis. Phase 5 amends the `/welcome` cap only to **≤ 1.2 MB**; `/` stays ≤800 KB | **≤ 800 KB (`/`) / ≤ 1.2 MB (`/welcome`)** |
 | Desktop lazy immersive tier | Additional compressed assets after critical shell on desktop, **experience routes only (`/` and `/welcome`)** | **≤ 2.5 MB** |
 | Zero-GPU fallback | No Three.js/TSL, GSAP, or Lenis JS/CSS download; SVG/CSS poster (plus the small critical portrait poster) only | **0 bytes** |
 
@@ -195,6 +195,14 @@ Before Phase 2 sign-off:
   lowest worst-case ratios **12.45:1 (dark)** and **8.75:1 (light)** across
   4 frames × both themes × hero and case-study regions with the live scene
   (previously 9.18/5.43), both far above 4.5:1.
+- Phase 5 amendment: only the `/welcome` mobile lazy cap rises to 1.2 MB.
+  Its point binaries are classified as lazy art (`isAtriumPointAsset`) and
+  must fail the test if unclassified; they never enter the 250 KB critical
+  shell. Re-measured critical shell after the six chapter sections and chapter
+  nav: **≤237.3 KB gzipped** across all 32 routes (`/welcome` 237.3 KB, `/`
+  218.4 KB, `/work` 218.5 KB). Point binaries are 60k mobile (434,742 B gzip)
+  and 140k desktop (2,017,293 B gzip); the mobile lazy tier test passes under
+  the amended cap with GSAP/ScrollTrigger + Lenis and Three/TSL included.
 
 ## Required quality gates
 
